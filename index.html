@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Sales &amp; Ad Reporter — Batik Bulansari</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+          },
+          colors: {
+            obsidian: {
+              950: '#0b0d11',
+              900: '#0f1115',
+              800: '#171a21',
+              700: '#1f242e',
+            },
+            gold: {
+              300: '#f3e5ab',
+              400: '#d4af37',
+              500: '#b89428',
+              600: '#94741d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0f1115;
+      color: #e5e7eb;
+    }
+    .panel-card {
+      background-color: #171a21;
+      border: 1px solid rgba(212, 175, 55, 0.16);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(212, 175, 55, 0.18), rgba(212, 175, 55, 0.04));
+      border-color: rgba(212, 175, 55, 0.45);
+      color: #f3e5ab;
+    }
+    .drop-zone.dragover {
+      border-color: #d4af37;
+      background-color: rgba(212, 175, 55, 0.08);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f1115;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2c3340;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+
+  <!-- Toast / Message Box -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- App Shell -->
+  <div class="flex flex-col lg:flex-row min-h-screen">
+
+    <!-- Sidebar -->
+    <aside class="w-full lg:w-64 bg-obsidian-950 border-b lg:border-b-0 lg:border-r border-gold-400/15 flex-shrink-0">
+      <div class="p-5 flex items-center justify-between lg:block">
+        <div>
+          <h1 class="font-serif text-xl font-bold text-gold-300 tracking-wide">Batik Bulansari</h1>
+          <p class="text-[11px] text-slate-400 uppercase tracking-widest mt-0.5">TikTok Sales &amp; Ad Reporter</p>
+        </div>
+        <button type="button" id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg bg-obsidian-800 border border-slate-700 text-slate-200">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+      </div>
+
+      <nav id="sidebarNav" class="hidden lg:flex flex-col gap-1.5 px-3 pb-4">
+        <button type="button" data-tab="overview" class="nav-btn active w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-obsidian-800 transition flex items-center gap-2.5">
+          <i class="fa-solid fa-chart-pie w-4 text-center text-gold-400"></i> Ringkasan Global
+        </button>
+        <button type="button" data-tab="upload" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-obsidian-800 transition flex items-center gap-2.5">
+          <i class="fa-solid fa-file-excel w-4 text-center text-gold-400"></i> Upload File TikTok
+        </button>
+        <button type="button" data-tab="products" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-obsidian-800 transition flex items-center gap-2.5">
+          <i class="fa-solid fa-tags w-4 text-center text-gold-400"></i> Dasar Harga &amp; HPP
+        </button>
+        <button type="button" data-tab="admin" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-obsidian-800 transition flex items-center gap-2.5">
+          <i class="fa-solid fa-percent w-4 text-center text-gold-400"></i> Admin &amp; Pajak
+        </button>
+        <button type="button" data-tab="archive" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-obsidian-800 transition flex items-center gap-2.5">
+          <i class="fa-solid fa-cloud w-4 text-center text-gold-400"></i> Arsip Cloud Bulanan
+        </button>
+
+        <div class="pt-4 mt-4 border-t border-slate-800/80 px-1 space-y-2">
+          <button type="button" id="btnExportExcel" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-semibold text-xs transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-file-arrow-down"></i> Export Laporan (.xlsx)
+          </button>
+          <button type="button" id="btnResetAll" class="w-full py-2 px-3 rounded-xl bg-obsidian-800 hover:bg-rose-950/60 text-slate-300 hover:text-rose-300 border border-slate-700/70 text-xs font-medium transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-rotate-left"></i> Reset Data
+          </button>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-x-hidden">
+      <!-- Top Bar -->
+      <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+        <div>
+          <h2 id="pageTitle" class="font-serif text-2xl font-bold text-white">Ringkasan Global</h2>
+          <p id="activePeriodLabel" class="text-xs text-slate-400 mt-0.5">Periode aktif: Belum ada data — upload file Excel untuk memulai</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="cloudStatusBadge" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-full bg-obsidian-800 text-slate-300 border border-slate-700">
+            <i class="fa-solid fa-circle text-[8px] text-amber-400"></i> Menghubungkan Cloud...
+          </span>
+        </div>
+      </header>
+
+      <!-- TAB: OVERVIEW -->
+      <section id="tab-overview" class="tab-section space-y-6">
+        <!-- KPI Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div class="panel-card rounded-2xl p-5">
+            <div class="flex items-center justify-between text-xs text-slate-400 uppercase tracking-wider">
+              <span>Pemasukan Kotor (GMV)</span>
+              <i class="fa-solid fa-wallet text-gold-400"></i>
+            </div>
+            <p id="kpiGmv" class="text-2xl font-bold text-white mt-2">Rp 0</p>
+            <p id="kpiGmvSub" class="text-xs text-slate-400 mt-1">Sumber: Shop Performance</p>
+          </div>
+          <div class="panel-card rounded-2xl p-5">
+            <div class="flex items-center justify-between text-xs text-slate-400 uppercase tracking-wider">
+              <span>Potongan Admin &amp; Pajak</span>
+              <i class="fa-solid fa-building-columns text-rose-400"></i>
+            </div>
+            <p id="kpiAdmin" class="text-2xl font-bold text-rose-300 mt-2">Rp 0</p>
+            <p id="kpiAdminSub" class="text-xs text-slate-400 mt-1">17,72% + Pajak 0,5% + Rp 1.250/order</p>
+          </div>
+          <div class="panel-card rounded-2xl p-5">
+            <div class="flex items-center justify-between text-xs text-slate-400 uppercase tracking-wider">
+              <span>Total Iklan GMV Max</span>
+              <i class="fa-solid fa-bullhorn text-orange-400"></i>
+            </div>
+            <p id="kpiAds" class="text-2xl font-bold text-orange-300 mt-2">Rp 0</p>
+            <p id="kpiAdsSub" class="text-xs text-slate-400 mt-1">ROI: 0,00x | 0 SKU</p>
+          </div>
+          <div class="panel-card rounded-2xl p-5">
+            <div class="flex items-center justify-between text-xs text-slate-400 uppercase tracking-wider">
+              <span>Komisi Affiliate</span>
+              <i class="fa-solid fa-users text-sky-400"></i>
+            </div>
+            <p id="kpiAffiliate" class="text-2xl font-bold text-sky-300 mt-2">Rp 0</p>
+            <p id="kpiAffiliateSub" class="text-xs text-slate-400 mt-1">GMV Kreator: Rp 0</p>
+          </div>
+          <div class="panel-card rounded-2xl p-5">
+            <div class="flex items-center justify-between text-xs text-slate-400 uppercase tracking-wider">
+              <span>Total HPP Produk (Aktif)</span>
+              <i class="fa-solid fa-boxes-stacked text-purple-400"></i>
+            </div>
+            <p id="kpiHpp" class="text-2xl font-bold text-purple-300 mt-2">Rp 0</p>
+            <p id="kpiHppSub" class="text-xs text-slate-400 mt-1">Non-batal dari file Semua Pesanan</p>
+          </div>
+          <div class="panel-card rounded-2xl p-5 border-emerald-500/30">
+            <div class="flex items-center justify-between text-xs text-emerald-400 uppercase tracking-wider">
+              <span>Estimasi Laba Bersih</span>
+              <i class="fa-solid fa-sack-dollar text-emerald-400"></i>
+            </div>
+            <p id="kpiProfit" class="text-2xl font-bold text-emerald-300 mt-2">Rp 0</p>
+            <p id="kpiProfitSub" class="text-xs text-slate-400 mt-1">Margin Bersih: 0,00%</p>
+          </div>
+        </div>
+
+        <!-- Breakdown Real Penjualan -->
+        <div class="panel-card rounded-2xl p-5 sm:p-6">
+          <h3 class="text-base font-serif font-semibold text-white mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-clipboard-list text-gold-400"></i> Breakdown Real Penjualan (Semua Pesanan)
+          </h3>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-3">
+            <div class="bg-obsidian-900 border border-slate-700/60 rounded-xl p-3">
+              <p class="text-[10px] uppercase tracking-wider text-slate-400">Total Order</p>
+              <p id="statTotalOrders" class="text-lg font-bold text-white mt-1">0</p>
+            </div>
+            <div class="bg-obsidian-900 border border-emerald-500/25 rounded-xl p-3">
+              <p class="text-[10px] uppercase tracking-wider text-emerald-400">Selesai</p>
+              <p id="statCompleted" class="text-lg font-bold text-emerald-300 mt-1">0</p>
+            </div>
+            <div class="bg-obsidian-900 border border-sky-500/25 rounded-xl p-3">
+              <p class="text-[10px] uppercase tracking-wider text-sky-400">Dikirim</p>
+              <p id="statShipped" class="text-lg font-bold text-sky-300 mt-1">0</p>
+            </div>
+            <div class="bg-obsidian-900 border border-rose-500/25 rounded-xl p-3">
+              <p class="text-[10px] uppercase tracking-wider text-rose-400">Pembeli Batal</p>
+              <p id="statCancelled" class="text-lg font-bold text-rose-300 mt-1">0</p>
+              <p id="statCancelledQty" class="text-[10px] text-slate-400 mt-0.5">0 pcs</p>
+            </div>
+            <div class="bg-obsidian-900 border border-orange-500/25 rounded-xl p-3">
+              <p class="text-[10px] uppercase tracking-wider text-orange-400">Gagal Kirim / Ditolak</p>
+              <p id="statFailedDelivery" class="text-lg font-bold text-orange-300 mt-1">0</p>
+              <p id="statFailedDeliveryQty" class="text-[10px] text-slate-400 mt-0.5">0 pcs</p>
+            </div>
+            <div class="bg-obsidian-900 border border-amber-500/25 rounded-xl p-3">
+              <p class="text-[10px] uppercase tracking-wider text-amber-400">Returned (Retur)</p>
+              <p id="statReturned" class="text-lg font-bold text-amber-300 mt-1">0</p>
+              <p id="statReturnedQty" class="text-[10px] text-slate-400 mt-0.5">0 pcs</p>
+            </div>
+            <div class="bg-obsidian-900 border border-purple-500/25 rounded-xl p-3">
+              <p class="text-[10px] uppercase tracking-wider text-purple-400">Total Qty (Pcs)</p>
+              <p id="statTotalPcs" class="text-lg font-bold text-purple-300 mt-1">0</p>
+            </div>
+            <div class="bg-obsidian-900 border border-gold-400/25 rounded-xl p-3">
+              <p class="text-[10px] uppercase tracking-wider text-gold-300">Total Resi Unik</p>
+              <p id="statTotalResi" class="text-lg font-bold text-gold-300 mt-1">0</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div class="panel-card rounded-2xl p-5">
+            <h3 class="text-sm font-serif font-semibold text-white mb-4 flex items-center gap-2">
+              <i class="fa-solid fa-layer-group text-gold-400"></i> Breakdown GMV per Channel
+            </h3>
+            <div class="h-64 relative">
+              <canvas id="channelChart"></canvas>
+            </div>
+          </div>
+          <div class="panel-card rounded-2xl p-5">
+            <h3 class="text-sm font-serif font-semibold text-white mb-4 flex items-center gap-2">
+              <i class="fa-solid fa-chart-line text-gold-400"></i> Biaya Iklan vs Omzet GMV Max Harian
+            </h3>
+            <div class="h-64 relative">
+              <canvas id="adsChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: UPLOAD -->
+      <section id="tab-upload" class="tab-section hidden space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- 1. Semua Pesanan -->
+          <div class="panel-card rounded-2xl p-5">
+            <h4 class="text-sm font-semibold text-white flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-gold-400/20 text-gold-300 text-xs flex items-center justify-center font-bold">1</span>
+              Real Penjualan — Semua Pesanan
+            </h4>
+            <p class="text-xs text-slate-400 mt-1">File <code class="text-gold-300">Semua pesanan-*.xlsx</code> (OrderSKUList). Otomatis memisahkan Pembeli Batal, Gagal Kirim/Ditolak, dan Returned.</p>
+            <label class="drop-zone mt-4 border-2 border-dashed border-slate-700 hover:border-gold-400/60 rounded-xl p-5 flex flex-col items-center justify-center cursor-pointer transition text-center">
+              <i class="fa-solid fa-cloud-arrow-up text-2xl text-gold-400 mb-2"></i>
+              <span class="text-xs text-slate-300 font-medium">Klik atau seret file .xlsx ke sini</span>
+              <span id="statusFileOrders" class="text-[11px] text-slate-500 mt-1">Belum ada file</span>
+              <input type="file" id="inputFileOrders" accept=".xlsx,.xls,.csv" class="hidden" />
+            </label>
+          </div>
+
+          <!-- 2. GMV Max -->
+          <div class="panel-card rounded-2xl p-5">
+            <h4 class="text-sm font-semibold text-white flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-gold-400/20 text-gold-300 text-xs flex items-center justify-center font-bold">2</span>
+              Iklan GMV Max (Campaign Overview)
+            </h4>
+            <p class="text-xs text-slate-400 mt-1">File <code class="text-gold-300">Campaign overview data *.xlsx</code>. Baris total <code class="text-slate-300">-</code> otomatis dilewati agar tidak dobel.</p>
+            <label class="drop-zone mt-4 border-2 border-dashed border-slate-700 hover:border-gold-400/60 rounded-xl p-5 flex flex-col items-center justify-center cursor-pointer transition text-center">
+              <i class="fa-solid fa-cloud-arrow-up text-2xl text-orange-400 mb-2"></i>
+              <span class="text-xs text-slate-300 font-medium">Klik atau seret file .xlsx ke sini</span>
+              <span id="statusFileAds" class="text-[11px] text-slate-500 mt-1">Belum ada file</span>
+              <input type="file" id="inputFileAds" accept=".xlsx,.xls,.csv" class="hidden" />
+            </label>
+          </div>
+
+          <!-- 3. Shop Performance -->
+          <div class="panel-card rounded-2xl p-5">
+            <h4 class="text-sm font-semibold text-white flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-gold-400/20 text-gold-300 text-xs flex items-center justify-center font-bold">3</span>
+              Laporan Keseluruhan Toko (Shop Performance)
+            </h4>
+            <p class="text-xs text-slate-400 mt-1">File <code class="text-gold-300">Shop_Performance_*.xlsx</code>. GMV keseluruhan &amp; breakdown Live, Affiliate Video, Kartu Produk, Video Toko.</p>
+            <label class="drop-zone mt-4 border-2 border-dashed border-slate-700 hover:border-gold-400/60 rounded-xl p-5 flex flex-col items-center justify-center cursor-pointer transition text-center">
+              <i class="fa-solid fa-cloud-arrow-up text-2xl text-emerald-400 mb-2"></i>
+              <span class="text-xs text-slate-300 font-medium">Klik atau seret file .xlsx ke sini</span>
+              <span id="statusFileShop" class="text-[11px] text-slate-500 mt-1">Belum ada file</span>
+              <input type="file" id="inputFileShop" accept=".xlsx,.xls,.csv" class="hidden" />
+            </label>
+          </div>
+
+          <!-- 4. Affiliate Core Metrics -->
+          <div class="panel-card rounded-2xl p-5">
+            <h4 class="text-sm font-semibold text-white flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-gold-400/20 text-gold-300 text-xs flex items-center justify-center font-bold">4</span>
+              Pecahan Affiliate (Core Metrics)
+            </h4>
+            <p class="text-xs text-slate-400 mt-1">File <code class="text-gold-300">Transaction_Analysis_Core_Metrics_*.xlsx</code>. GMV kreator, pcs terjual, refund &amp; perkiraan komisi.</p>
+            <label class="drop-zone mt-4 border-2 border-dashed border-slate-700 hover:border-gold-400/60 rounded-xl p-5 flex flex-col items-center justify-center cursor-pointer transition text-center">
+              <i class="fa-solid fa-cloud-arrow-up text-2xl text-sky-400 mb-2"></i>
+              <span class="text-xs text-slate-300 font-medium">Klik atau seret file .xlsx ke sini</span>
+              <span id="statusFileAffiliate" class="text-[11px] text-slate-500 mt-1">Belum ada file</span>
+              <input type="file" id="inputFileAffiliate" accept=".xlsx,.xls,.csv" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: PRODUCTS -->
+      <section id="tab-products" class="tab-section hidden space-y-6">
+        <div class="panel-card rounded-2xl p-5 sm:p-6 overflow-x-auto">
+          <h3 class="text-base font-serif font-semibold text-white mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-tags text-gold-400"></i> Dasar Harga, Diskon, Pajak 0,5% &amp; HPP per Produk
+          </h3>
+          <table class="w-full text-sm text-left min-w-[760px]">
+            <thead>
+              <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-700/80">
+                <th class="py-3 px-2">Jenis Produk</th>
+                <th class="py-3 px-2 text-right">Harga Awal</th>
+                <th class="py-3 px-2 text-right">Diskon (%)</th>
+                <th class="py-3 px-2 text-right">Harga Jual</th>
+                <th class="py-3 px-2 text-right">Pajak 0,5%/pcs</th>
+                <th class="py-3 px-2 text-right">HPP / Modal</th>
+                <th class="py-3 px-2 text-right">Margin / Pcs</th>
+                <th class="py-3 px-2 text-right">Qty Aktif</th>
+              </tr>
+            </thead>
+            <tbody id="productsTableBody" class="divide-y divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB: ADMIN & TAX -->
+      <section id="tab-admin" class="tab-section hidden space-y-6">
+        <div class="panel-card rounded-2xl p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <h3 class="text-base font-serif font-semibold text-white flex items-center gap-2">
+              <i class="fa-solid fa-percent text-gold-400"></i> Komponen Potongan Admin &amp; Pajak
+            </h3>
+            <div class="flex items-center gap-2 text-xs">
+              <label for="taxModeSelect" class="text-slate-400">Mode Pajak 0,5%:</label>
+              <select id="taxModeSelect" class="bg-obsidian-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white text-xs focus:outline-none focus:border-gold-400">
+                <option value="gmv">Dari Total GMV</option>
+                <option value="pcs">Per Pcs Aktif Produk</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="adminGrid"></div>
+        </div>
+      </section>
+
+      <!-- TAB: ARCHIVE CLOUD -->
+      <section id="tab-archive" class="tab-section hidden space-y-6">
+        <div class="panel-card rounded-2xl p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-base font-serif font-semibold text-white flex items-center gap-2">
+                <i class="fa-solid fa-cloud-arrow-up text-gold-400"></i> Arsip Laporan Bulanan (Cloud Sync)
+              </h3>
+              <p class="text-xs text-slate-400 mt-0.5">Simpan laporan tiap bulan (misalnya November 2026, Desember 2026) agar bisa dibuka dari HP, laptop, atau perangkat lain.</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3 mb-5">
+            <input id="archivePeriodInput" type="text" placeholder="Nama periode (contoh: November 2026)" class="flex-1 bg-obsidian-900 border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold-400" />
+            <button type="button" id="btnSaveArchive" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-semibold text-sm transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-floppy-disk"></i> Simpan ke Cloud
+            </button>
+          </div>
+
+          <div id="archiveListContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="col-span-full text-center text-xs text-slate-400 py-8 border border-dashed border-slate-700/70 rounded-xl">
+              Memuat arsip laporan dari cloud...
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Main Application Script -->
+  <script>
+    const DEFAULT_PRODUCTS = [
+      { key: 'KATUN', name: 'KATUN', hargaAwal: 260000, diskonPct: 53, hpp: 80000 },
+      { key: 'DOBBY', name: 'DOBBY', hargaAwal: 305000, diskonPct: 53, hpp: 100000 },
+      { key: 'KORPRI', name: 'KORPRI', hargaAwal: 335000, diskonPct: 53, hpp: 100000 },
+      { key: 'BLOUSE', name: 'BLOUSE', hargaAwal: 350000, diskonPct: 53, hpp: 105000 },
+      { key: 'JANGGAN', name: 'JANGGAN', hargaAwal: 360000, diskonPct: 53, hpp: 105000 },
+      { key: 'KAIN KATUN', name: 'KAIN KATUN', hargaAwal: 220000, diskonPct: 53, hpp: 65000 },
+      { key: 'KAIN DOBBY', name: 'KAIN DOBBY', hargaAwal: 270000, diskonPct: 53, hpp: 80000 },
+    ];
+
+    const DEFAULT_ADMIN = [
+      { id: 'komisi_platform', label: 'Komisi Platform TikTok', value: 4.72, type: 'pct' },
+      { id: 'komisi_dinamis', label: 'Komisi Dinamis', value: 8.00, type: 'pct' },
+      { id: 'growth_extra', label: 'Biaya Program Growth Extra', value: 4.00, type: 'pct' },
+      { id: 'layanan', label: 'Ongkir / Layanan', value: 1.00, type: 'pct' },
+      { id: 'pajak', label: 'Pajak', value: 0.50, type: 'tax' },
+      { id: 'proc_fee', label: 'Biaya Pemrosesan / Order', value: 1250, type: 'fixed' },
+    ];
+
+    function createEmptyState() {
+      return {
+        periodLabel: 'Belum ada data — upload file Excel untuk memulai',
+        taxMode: 'gmv',
+        products: JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),
+        admin: JSON.parse(JSON.stringify(DEFAULT_ADMIN)),
+        shop: {
+          gmv: 0,
+          grossRevenue: 0,
+          refunds: 0,
+          liveGmv: 0,
+          affiliateVideoGmv: 0,
+          cardGmv: 0,
+          linkedVideoGmv: 0,
+          fileName: ''
+        },
+        affiliate: {
+          gmv: 0,
+          items: 0,
+          refund: 0,
+          commission: 0,
+          fileName: ''
+        },
+        ads: {
+          daily: [],
+          totalSpend: 0,
+          totalOrders: 0,
+          totalGross: 0,
+          roi: 0,
+          fileName: ''
+        },
+        orders: {
+          totalUniqueOrders: 0,
+          completed: 0,
+          shipped: 0,
+          cancelledBuyer: 0,
+          cancelledBuyerQty: 0,
+          failedDelivery: 0,
+          failedDeliveryQty: 0,
+          returned: 0,
+          returnedQty: 0,
+          pending: 0,
+          activeOrders: 0,
+          totalQty: 0,
+          uniqueResi: 0,
+          qtyByProduct: {},
+          fileName: ''
+        }
+      };
+    }
+
+    window.appState = createEmptyState();
+    let channelChartInstance = null;
+    let adsChartInstance = null;
+
+    function fmtRp(num) {
+      const n = Math.round(Number(num) || 0);
+      return 'Rp ' + n.toLocaleString('id-ID');
+    }
+
+    function fmtNum(num) {
+      return (Number(num) || 0).toLocaleString('id-ID');
+    }
+
+    function parseNumber(val) {
+      if (typeof val === 'number') return val;
+      if (!val) return 0;
+      const cleaned = String(val)
+        .replace(/Rp/gi, '')
+        .replace(/\s/g, '')
+        .replace(/\./g, '')
+        .replace(/,/g, '.');
+      const num = parseFloat(cleaned);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const colors = {
+        success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200',
+        error: 'bg-rose-950/90 border-rose-500/40 text-rose-200',
+        info: 'bg-obsidian-800/95 border-gold-400/40 text-gold-300'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto text-xs px-4 py-3 rounded-xl border shadow-lg transition-all ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.remove();
+      }, 4200);
+    }
+    window.showToast = showToast;
+
+    function classifyProduct(sku, name) {
+      const txt = `${sku || ''} ${name || ''}`.toUpperCase();
+      if (txt.includes('KAIN') && txt.includes('DOBBY')) return 'KAIN DOBBY';
+      if (txt.includes('KAIN') && txt.includes('KATUN')) return 'KAIN KATUN';
+      if (txt.includes('KORPRI')) return 'KORPRI';
+      if (txt.includes('BLOUSE') || txt.includes('KEBAYA')) return 'BLOUSE';
+      if (txt.includes('JANGGAN')) return 'JANGGAN';
+      if (txt.includes('DOBBY')) return 'DOBBY';
+      return 'KATUN';
+    }
+
+    function calculateMetrics() {
+      const s = window.appState;
+      const gmv = s.shop.gmv || 0;
+      const pctAdminRate = s.admin.filter(a => a.type === 'pct').reduce((acc, a) => acc + (Number(a.value) || 0), 0) / 100;
+      const taxRate = (s.admin.find(a => a.type === 'tax')?.value || 0) / 100;
+      const procFeeUnit = s.admin.find(a => a.type === 'fixed')?.value || 0;
+
+      const adminPctFee = gmv * pctAdminRate;
+      const procFeeTotal = (s.orders.activeOrders || 0) * procFeeUnit;
+
+      let totalHppActive = 0;
+      let taxPcsTotal = 0;
+      s.products.forEach(p => {
+        const qty = s.orders.qtyByProduct[p.key] || 0;
+        const hargaJual = p.hargaAwal * (1 - p.diskonPct / 100);
+        totalHppActive += qty * p.hpp;
+        taxPcsTotal += qty * hargaJual * taxRate;
+      });
+
+      const taxTotal = s.taxMode === 'pcs' ? taxPcsTotal : gmv * taxRate;
+      const totalAdminAndTax = adminPctFee + procFeeTotal + taxTotal;
+      const adSpend = s.ads.totalSpend || 0;
+      const affComm = s.affiliate.commission || 0;
+      const netProfit = gmv - totalAdminAndTax - adSpend - affComm - totalHppActive;
+      const marginPct = gmv > 0 ? (netProfit / gmv) * 100 : 0;
+
+      return {
+        gmv, adminPctFee, procFeeTotal, taxTotal, totalAdminAndTax,
+        adSpend, affComm, totalHppActive, netProfit, marginPct
+      };
+    }
+
+    function renderCharts() {
+      const s = window.appState;
+
+      // Channel Chart
+      const chCtx = document.getElementById('channelChart');
+      if (chCtx) {
+        if (channelChartInstance) channelChartInstance.destroy();
+        channelChartInstance = new Chart(chCtx, {
+          type: 'bar',
+          data: {
+            labels: ['Live', 'Affiliate Video', 'Kartu Produk', 'Video Toko'],
+            datasets: [{
+              label: 'GMV (Rp)',
+              data: [s.shop.liveGmv, s.shop.affiliateVideoGmv, s.shop.cardGmv, s.shop.linkedVideoGmv],
+              backgroundColor: ['#d4af37', '#60a5fa', '#4ade80', '#c084fc'],
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+              y: {
+                ticks: {
+                  color: '#94a3b8',
+                  callback: (v) => 'Rp ' + (v / 1e6).toFixed(0) + 'Jt'
+                },
+                grid: { color: 'rgba(148,163,184,0.12)' }
+              }
+            }
+          }
+        });
+      }
+
+      // Ads Chart
+      const adCtx = document.getElementById('adsChart');
+      if (adCtx) {
+        if (adsChartInstance) adsChartInstance.destroy();
+        const labels = s.ads.daily.map(d => d.date.slice(5));
+        adsChartInstance = new Chart(adCtx, {
+          type: 'bar',
+          data: {
+            labels: labels.length ? labels : ['Belum ada data'],
+            datasets: [
+              {
+                label: 'Omzet GMV Max (Rp)',
+                data: s.ads.daily.length ? s.ads.daily.map(d => d.gross) : [0],
+                backgroundColor: 'rgba(212, 175, 55, 0.75)',
+                borderRadius: 6,
+                yAxisID: 'y'
+              },
+              {
+                label: 'Biaya Iklan (Rp)',
+                data: s.ads.daily.length ? s.ads.daily.map(d => d.spend) : [0],
+                type: 'line',
+                borderColor: '#60a5fa',
+                backgroundColor: '#60a5fa',
+                tension: 0.3,
+                yAxisID: 'y1'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#94a3b8', maxRotation: 45 }, grid: { display: false } },
+              y: {
+                position: 'left',
+                ticks: { color: '#d4af37', callback: (v) => (v / 1e6).toFixed(1) + 'Jt' },
+                grid: { color: 'rgba(148,163,184,0.12)' }
+              },
+              y1: {
+                position: 'right',
+                ticks: { color: '#60a5fa', callback: (v) => (v / 1e3).toFixed(0) + 'rb' },
+                grid: { drawOnChartArea: false }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    window.renderAll = function () {
+      const s = window.appState;
+      const m = calculateMetrics();
+
+      // Update Period Label & KPI Cards
+      const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+
+      setTxt('activePeriodLabel', `Periode aktif: ${s.periodLabel}`);
+      setTxt('kpiGmv', fmtRp(m.gmv));
+      setTxt('kpiGmvSub', s.shop.gmv > 0 ? `Refund: ${fmtRp(s.shop.refunds)}` : 'Sumber: Shop Performance');
+      setTxt('kpiAdmin', fmtRp(m.totalAdminAndTax));
+      setTxt('kpiAdminSub', `Admin ${fmtRp(m.adminPctFee)} | Pajak ${fmtRp(m.taxTotal)} | Order ${fmtRp(m.procFeeTotal)}`);
+      setTxt('kpiAds', fmtRp(m.adSpend));
+      setTxt('kpiAdsSub', `ROI: ${s.ads.roi.toFixed(2).replace('.', ',')}x | ${fmtNum(s.ads.totalOrders)} SKU`);
+      setTxt('kpiAffiliate', fmtRp(m.affComm));
+      setTxt('kpiAffiliateSub', `GMV Kreator: ${fmtRp(s.affiliate.gmv)}`);
+      setTxt('kpiHpp', fmtRp(m.totalHppActive));
+      setTxt('kpiHppSub', `${fmtNum(s.orders.activeOrders)} order aktif`);
+      setTxt('kpiProfit', fmtRp(m.netProfit));
+      setTxt('kpiProfitSub', `Margin Bersih: ${m.marginPct.toFixed(2).replace('.', ',')}%`);
+
+      // Update Breakdown Real Penjualan
+      setTxt('statTotalOrders', fmtNum(s.orders.totalUniqueOrders));
+      setTxt('statCompleted', fmtNum(s.orders.completed));
+      setTxt('statShipped', fmtNum(s.orders.shipped));
+      setTxt('statCancelled', fmtNum(s.orders.cancelledBuyer));
+      setTxt('statCancelledQty', `${fmtNum(s.orders.cancelledBuyerQty)} pcs`);
+      setTxt('statFailedDelivery', fmtNum(s.orders.failedDelivery));
+      setTxt('statFailedDeliveryQty', `${fmtNum(s.orders.failedDeliveryQty)} pcs`);
+      setTxt('statReturned', fmtNum(s.orders.returned));
+      setTxt('statReturnedQty', `${fmtNum(s.orders.returnedQty)} pcs`);
+      setTxt('statTotalPcs', fmtNum(s.orders.totalQty));
+      setTxt('statTotalResi', fmtNum(s.orders.uniqueResi));
+
+      // File status labels & auto-lock upload slots once uploaded
+      const fileSlots = [
+        { inputId: 'inputFileOrders', statusId: 'statusFileOrders', name: s.orders.fileName },
+        { inputId: 'inputFileAds', statusId: 'statusFileAds', name: s.ads.fileName },
+        { inputId: 'inputFileShop', statusId: 'statusFileShop', name: s.shop.fileName },
+        { inputId: 'inputFileAffiliate', statusId: 'statusFileAffiliate', name: s.affiliate.fileName }
+      ];
+      fileSlots.forEach(slot => {
+        const input = document.getElementById(slot.inputId);
+        const statusEl = document.getElementById(slot.statusId);
+        const zone = input?.closest('.drop-zone');
+        const isLocked = Boolean(slot.name);
+        if (input) input.disabled = isLocked;
+        if (statusEl) {
+          statusEl.textContent = isLocked ? `✓ Terkunci: ${slot.name}` : 'Belum ada file';
+          statusEl.className = isLocked
+            ? 'text-[11px] text-emerald-400 font-medium mt-1'
+            : 'text-[11px] text-slate-500 mt-1';
+        }
+        if (zone) {
+          zone.classList.toggle('opacity-60', isLocked);
+          zone.classList.toggle('cursor-not-allowed', isLocked);
+          zone.classList.toggle('cursor-pointer', !isLocked);
+          zone.classList.toggle('border-emerald-500/40', isLocked);
+          zone.classList.toggle('bg-emerald-950/15', isLocked);
+        }
+      });
+
+      // Tax mode select
+      const taxSelect = document.getElementById('taxModeSelect');
+      if (taxSelect) taxSelect.value = s.taxMode;
+
+      // Products table
+      const tbody = document.getElementById('productsTableBody');
+      if (tbody) {
+        const taxRate = (s.admin.find(a => a.type === 'tax')?.value || 0) / 100;
+        tbody.innerHTML = s.products.map((p, idx) => {
+          const jual = p.hargaAwal * (1 - p.diskonPct / 100);
+          const pajakPcs = jual * taxRate;
+          const margin = jual - p.hpp - pajakPcs;
+          const qty = s.orders.qtyByProduct[p.key] || 0;
+          return `
+            <tr class="hover:bg-obsidian-800/50 transition">
+              <td class="py-2.5 px-2 font-medium text-white">${p.name}</td>
+              <td class="py-2.5 px-2 text-right">
+                <input type="number" data-prod-idx="${idx}" data-field="hargaAwal" value="${p.hargaAwal}" class="w-28 bg-obsidian-900 border border-slate-700 rounded-lg px-2 py-1 text-right text-xs text-white focus:outline-none focus:border-gold-400" />
+              </td>
+              <td class="py-2.5 px-2 text-right">
+                <input type="number" step="0.1" data-prod-idx="${idx}" data-field="diskonPct" value="${p.diskonPct}" class="w-16 bg-obsidian-900 border border-slate-700 rounded-lg px-2 py-1 text-right text-xs text-white focus:outline-none focus:border-gold-400" />
+              </td>
+              <td class="py-2.5 px-2 text-right text-slate-200">${fmtRp(jual)}</td>
+              <td class="py-2.5 px-2 text-right text-amber-300">${fmtRp(pajakPcs)}</td>
+              <td class="py-2.5 px-2 text-right">
+                <input type="number" data-prod-idx="${idx}" data-field="hpp" value="${p.hpp}" class="w-28 bg-obsidian-900 border border-slate-700 rounded-lg px-2 py-1 text-right text-xs text-white focus:outline-none focus:border-gold-400" />
+              </td>
+              <td class="py-2.5 px-2 text-right ${margin >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmtRp(margin)}</td>
+              <td class="py-2.5 px-2 text-right text-gold-300 font-semibold">${fmtNum(qty)}</td>
+            </tr>`;
+        }).join('');
+      }
+
+      // Admin cards
+      const adminGrid = document.getElementById('adminGrid');
+      if (adminGrid) {
+        adminGrid.innerHTML = s.admin.map((a, idx) => `
+          <div class="bg-obsidian-900 border border-slate-700/70 rounded-xl p-4">
+            <label class="text-xs text-slate-400 block mb-2">${a.label}</label>
+            <div class="flex items-center gap-2">
+              <input type="number" step="0.01" data-admin-idx="${idx}" value="${a.value}" class="flex-1 bg-obsidian-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-gold-400" />
+              <span class="text-xs text-gold-300 font-semibold w-10 text-right">${a.type === 'fixed' ? 'Rp' : '%'}</span>
+            </div>
+          </div>`).join('');
+      }
+
+      renderCharts();
+    };
+
+    // Parse 1: Orders (OrderSKUList)
+    function parseOrdersWorkbook(wb, fileName) {
+      const sheetName = wb.SheetNames.includes('OrderSKUList') ? 'OrderSKUList' : wb.SheetNames[0];
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+      if (!rows.length) throw new Error('File pesanan kosong.');
+
+      const orderMap = new Map();
+      const resiSet = new Set();
+      const qtyByProduct = {};
+      let totalQty = 0;
+
+      rows.forEach(r => {
+        const oid = String(r['Order ID'] || '').trim();
+        if (!oid || oid.toLowerCase().includes('unique order id')) return;
+
+        const status = String(r['Order Status'] || '').trim();
+        const substatus = String(r['Order Substatus'] || '').trim();
+        const cancelType = String(r['Cancelation/Return Type'] || '').trim();
+        const cancelReason = String(r['Cancel Reason'] || '').trim();
+        const qty = parseNumber(r['Quantity']);
+        const retQty = parseNumber(r['Sku Quantity of return']);
+        const trk = String(r['Tracking ID'] || '').trim();
+        const jenis = classifyProduct(r['Seller SKU'], r['Product Name']);
+
+        totalQty += qty;
+        if (trk) resiSet.add(trk);
+
+        const combinedReason = `${cancelType} ${cancelReason} ${substatus}`.toLowerCase();
+        const isCancelled = status.toLowerCase().includes('batal') || status.toLowerCase().includes('cancel');
+        const isFailedDelivery = isCancelled && /gagal|failed|ditolak|reject|undelivered|tidak terkirim|kurir|paket hilang/.test(combinedReason);
+        const isReturned = !isCancelled && (/return|retur|pengembalian barang/.test(cancelType.toLowerCase()) || (retQty > 0 && (status.toLowerCase().includes('selesai') || status.toLowerCase().includes('completed'))));
+
+        if (!isCancelled) {
+          qtyByProduct[jenis] = (qtyByProduct[jenis] || 0) + qty;
+        }
+
+        if (!orderMap.has(oid)) {
+          orderMap.set(oid, { status, qty, isCancelled, isFailedDelivery, isReturned });
+        } else {
+          const prev = orderMap.get(oid);
+          prev.qty += qty;
+          if (isFailedDelivery) prev.isFailedDelivery = true;
+          if (isReturned) prev.isReturned = true;
+        }
+      });
+
+      let completed = 0, shipped = 0, cancelledBuyer = 0, cancelledBuyerQty = 0;
+      let failedDelivery = 0, failedDeliveryQty = 0, returned = 0, returnedQty = 0, pending = 0;
+      orderMap.forEach(o => {
+        const st = o.status.toLowerCase();
+        if (o.isFailedDelivery) {
+          failedDelivery++;
+          failedDeliveryQty += o.qty;
+        } else if (o.isCancelled) {
+          cancelledBuyer++;
+          cancelledBuyerQty += o.qty;
+        } else if (o.isReturned) {
+          returned++;
+          returnedQty += o.qty;
+        } else if (st.includes('selesai') || st.includes('completed')) {
+          completed++;
+        } else if (st.includes('dikirim') || st.includes('shipped') || st.includes('transit')) {
+          shipped++;
+        } else {
+          pending++;
+        }
+      });
+
+      const totalUniqueOrders = orderMap.size;
+      const activeOrders = totalUniqueOrders - (cancelledBuyer + failedDelivery);
+
+      window.appState.orders = {
+        totalUniqueOrders,
+        completed,
+        shipped,
+        cancelledBuyer,
+        cancelledBuyerQty,
+        failedDelivery,
+        failedDeliveryQty,
+        returned,
+        returnedQty,
+        pending,
+        activeOrders: Math.max(0, activeOrders),
+        totalQty,
+        uniqueResi: resiSet.size,
+        qtyByProduct,
+        fileName
+      };
+      window.appState.periodLabel = fileName.replace(/\.xlsx?$/i, '');
+    }
+
+    // Parse 2: GMV Max Ads
+    function parseAdsWorkbook(wb, fileName) {
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      const daily = [];
+      let totalSpend = 0, totalOrders = 0, totalGross = 0;
+
+      rows.forEach(r => {
+        const dateRaw = String(r['Per Hari'] || r['Date'] || '').trim();
+        if (!dateRaw || dateRaw === '-' || dateRaw.toLowerCase().includes('total')) return;
+        const spend = parseNumber(r['Biaya'] || r['Cost']);
+        const orders = parseNumber(r['Pesanan SKU (Toko saat ini)'] || r['Orders']);
+        const gross = parseNumber(r['Penghasilan bruto (Toko saat ini)'] || r['Gross revenue']);
+        daily.push({ date: dateRaw.slice(0, 10), spend, orders, gross });
+        totalSpend += spend;
+        totalOrders += orders;
+        totalGross += gross;
+      });
+
+      window.appState.ads = {
+        daily,
+        totalSpend,
+        totalOrders,
+        totalGross,
+        roi: totalSpend > 0 ? totalGross / totalSpend : 0,
+        fileName
+      };
+    }
+
+    // Parse 3: Shop Performance
+    function parseShopWorkbook(wb, fileName) {
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      if (matrix.length < 3) throw new Error('Format Shop Performance tidak dikenali.');
+
+      let headerRowIdx = 0;
+      for (let i = 0; i < Math.min(5, matrix.length); i++) {
+        if (matrix[i].some(c => String(c).toUpperCase().includes('GMV'))) {
+          headerRowIdx = i;
+          break;
+        }
+      }
+      const headers = matrix[headerRowIdx].map(h => String(h).trim().toLowerCase());
+      let totalRow = matrix.find(r => String(r[0]).toLowerCase().includes('total')) || matrix[headerRowIdx + 1];
+
+      const getVal = (keywords) => {
+        const idx = headers.findIndex(h => keywords.every(k => h.includes(k)));
+        return idx >= 0 ? parseNumber(totalRow[idx]) : 0;
+      };
+
+      const gmv = getVal(['gmv']) || parseNumber(totalRow[2]);
+      window.appState.shop = {
+        gmv,
+        grossRevenue: getVal(['gross']) || parseNumber(totalRow[8]),
+        refunds: getVal(['refund']) || parseNumber(totalRow[6]),
+        liveGmv: getVal(['linked', 'live']) || parseNumber(totalRow[19]),
+        affiliateVideoGmv: getVal(['creator', 'video']) || parseNumber(totalRow[23]),
+        cardGmv: getVal(['card']) || parseNumber(totalRow[22]),
+        linkedVideoGmv: getVal(['linked', 'video']) || parseNumber(totalRow[26]),
+        fileName
+      };
+    }
+
+    // Parse 4: Affiliate Core Metrics
+    function parseAffiliateWorkbook(wb, fileName) {
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      const row = rows.find(r => String(r['GMV dari kreator'] || '').trim() !== '' && !String(r['GMV dari kreator']).toLowerCase().includes('total')) || rows[0];
+      if (!row) throw new Error('Data Affiliate tidak ditemukan.');
+
+      window.appState.affiliate = {
+        gmv: parseNumber(row['GMV dari kreator']),
+        items: parseNumber(row['Produk yang terjual dari kreator']),
+        refund: parseNumber(row['Pengembalian dana']),
+        commission: parseNumber(row['Perkiraan komisi']),
+        fileName
+      };
+    }
+
+    function bindFileInput(inputId, parserFn, label) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      input.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          parserFn(wb, file.name);
+          window.renderAll();
+          showToast(`${label} berhasil dimuat: ${file.name}`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast(`Gagal membaca ${label}: ${err.message}`, 'error');
+        }
+        input.value = '';
+      });
+    }
+
+    function exportToExcel() {
+      const s = window.appState;
+      const m = calculateMetrics();
+      const wb = XLSX.utils.book_new();
+
+      const summaryRows = [
+        { Metrik: 'Periode', Nilai: s.periodLabel },
+        { Metrik: 'Pemasukan Kotor (GMV)', Nilai: m.gmv },
+        { Metrik: 'Potongan Admin (%)', Nilai: m.adminPctFee },
+        { Metrik: `Pajak 0,5% (${s.taxMode})`, Nilai: m.taxTotal },
+        { Metrik: 'Biaya Pemrosesan Pesanan', Nilai: m.procFeeTotal },
+        { Metrik: 'Total Iklan GMV Max', Nilai: m.adSpend },
+        { Metrik: 'Komisi Affiliate', Nilai: m.affComm },
+        { Metrik: 'Total HPP Produk (Aktif)', Nilai: m.totalHppActive },
+        { Metrik: 'Estimasi Laba Bersih', Nilai: m.netProfit },
+        { Metrik: 'Margin Bersih (%)', Nilai: Number(m.marginPct.toFixed(2)) },
+        { Metrik: 'Total Order Unik', Nilai: s.orders.totalUniqueOrders },
+        { Metrik: 'Selesai', Nilai: s.orders.completed },
+        { Metrik: 'Dikirim', Nilai: s.orders.shipped },
+        { Metrik: 'Pembeli Batal', Nilai: s.orders.cancelledBuyer },
+        { Metrik: 'Gagal Kirim / Ditolak', Nilai: s.orders.failedDelivery },
+        { Metrik: 'Returned (Retur)', Nilai: s.orders.returned },
+        { Metrik: 'Total Qty (Pcs)', Nilai: s.orders.totalQty },
+        { Metrik: 'Total Resi Unik', Nilai: s.orders.uniqueResi },
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), 'RINGKASAN GLOBAL');
+
+      const channelRows = [
+        { Channel: 'Live (Akun Tertaut)', GMV: s.shop.liveGmv },
+        { Channel: 'Affiliate (Creator Video)', GMV: s.shop.affiliateVideoGmv },
+        { Channel: 'Kartu Produk', GMV: s.shop.cardGmv },
+        { Channel: 'Video Toko', GMV: s.shop.linkedVideoGmv },
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(channelRows), 'BREAKDOWN CHANNEL');
+
+      const prodRows = s.products.map(p => {
+        const qty = s.orders.qtyByProduct[p.key] || 0;
+        return {
+          Produk: p.name,
+          Harga_Awal: p.hargaAwal,
+          Diskon_Pct: p.diskonPct,
+          Harga_Jual: p.hargaAwal * (1 - p.diskonPct / 100),
+          HPP: p.hpp,
+          Qty_Aktif: qty,
+          Total_HPP: qty * p.hpp
+        };
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(prodRows), 'DASAR HARGA & HPP');
+
+      const fileDate = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `Laporan_Batik_Bulansari_${fileDate}.xlsx`);
+      showToast('File Excel laporan berhasil diunduh.', 'success');
+    }
+
+    // Event Wiring
+    document.addEventListener('DOMContentLoaded', () => {
+      // Tab navigation
+      const tabTitles = {
+        overview: 'Ringkasan Global',
+        upload: 'Upload File TikTok (.xlsx)',
+        products: 'Dasar Harga & HPP Produk',
+        admin: 'Potongan Admin & Pajak',
+        archive: 'Arsip Laporan Bulanan (Cloud)'
+      };
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+          document.getElementById(`tab-${target}`)?.classList.remove('hidden');
+          document.getElementById('pageTitle').textContent = tabTitles[target] || 'Dashboard';
+        });
+      });
+
+      document.getElementById('mobileMenuBtn')?.addEventListener('click', () => {
+        document.getElementById('sidebarNav')?.classList.toggle('hidden');
+      });
+
+      document.getElementById('btnExportExcel')?.addEventListener('click', exportToExcel);
+      document.getElementById('btnResetAll')?.addEventListener('click', () => {
+        window.appState = createEmptyState();
+        window.renderAll();
+        showToast('Data dashboard telah direset.', 'info');
+      });
+
+      document.getElementById('taxModeSelect')?.addEventListener('change', (e) => {
+        window.appState.taxMode = e.target.value;
+        window.renderAll();
+      });
+
+      document.addEventListener('input', (e) => {
+        const t = e.target;
+        if (t.dataset.prodIdx !== undefined) {
+          const idx = Number(t.dataset.prodIdx);
+          const field = t.dataset.field;
+          window.appState.products[idx][field] = Number(t.value) || 0;
+          window.renderAll();
+        } else if (t.dataset.adminIdx !== undefined) {
+          const idx = Number(t.dataset.adminIdx);
+          window.appState.admin[idx].value = Number(t.value) || 0;
+          window.renderAll();
+        }
+      });
+
+      bindFileInput('inputFileOrders', parseOrdersWorkbook, 'Semua Pesanan');
+      bindFileInput('inputFileAds', parseAdsWorkbook, 'Iklan GMV Max');
+      bindFileInput('inputFileShop', parseShopWorkbook, 'Shop Performance');
+      bindFileInput('inputFileAffiliate', parseAffiliateWorkbook, 'Core Metrics Affiliate');
+
+      window.renderAll();
+    });
+  </script>
+
+  <!-- Firebase Cloud Sync (Multi-Device Monthly Archive) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const badge = document.getElementById('cloudStatusBadge');
+    const listContainer = document.getElementById('archiveListContainer');
+    const periodInput = document.getElementById('archivePeriodInput');
+    const btnSave = document.getElementById('btnSaveArchive');
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let archives = [];
+
+    function setBadge(online, text) {
+      if (!badge) return;
+      badge.innerHTML = online
+        ? `<i class="fa-solid fa-circle text-[8px] text-emerald-400"></i> ${text}`
+        : `<i class="fa-solid fa-circle text-[8px] text-amber-400"></i> ${text}`;
+    }
+
+    function slugify(str) {
+      return str.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || ('laporan-' + Date.now());
+    }
+
+    function renderArchives() {
+      if (!listContainer) return;
+      if (!archives.length) {
+        listContainer.innerHTML = `
+          <div class="col-span-full text-center text-xs text-slate-400 py-8 border border-dashed border-slate-700/70 rounded-xl">
+            Belum ada arsip tersimpan. Isi nama bulan lalu klik <strong>Simpan ke Cloud</strong>.
+          </div>`;
+        return;
+      }
+
+      const sorted = [...archives].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      listContainer.innerHTML = sorted.map(item => {
+        const dt = item.updatedAt ? new Date(item.updatedAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
+        return `
+          <div class="bg-obsidian-900 border border-slate-700/70 rounded-xl p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="text-sm font-semibold text-white">${item.periodName}</h4>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-gold-400/15 text-gold-300 border border-gold-400/30">Cloud</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Disimpan: ${dt}</p>
+              <div class="mt-2 space-y-1 text-xs">
+                <div class="flex justify-between text-slate-300"><span>GMV:</span><span class="text-white font-medium">${item.summaryGmv || '-'}</span></div>
+                <div class="flex justify-between text-slate-300"><span>Laba:</span><span class="text-emerald-300 font-medium">${item.summaryProfit || '-'}</span></div>
+              </div>
+            </div>
+            <div class="flex gap-2 pt-2 border-t border-slate-800">
+              <button type="button" data-load-id="${item.id}" class="flex-1 py-1.5 px-3 rounded-lg bg-obsidian-800 hover:bg-slate-700 text-gold-300 text-xs font-medium transition">
+                <i class="fa-solid fa-folder-open mr-1"></i> Buka
+              </button>
+              <button type="button" data-del-id="${item.id}" class="py-1.5 px-3 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 text-xs font-medium transition">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+
+      listContainer.querySelectorAll('[data-load-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const found = archives.find(a => a.id === btn.dataset.loadId);
+          if (!found || !found.stateJson) return;
+          window.appState = JSON.parse(found.stateJson);
+          window.renderAll();
+          document.querySelector('[data-tab="overview"]')?.click();
+          window.showToast?.(`Arsip "${found.periodName}" berhasil dimuat.`, 'success');
+        });
+      });
+
+      listContainer.querySelectorAll('[data-del-id]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!db || !currentUser) return;
+          const ref = doc(db, 'artifacts', appId, 'public', 'data', 'monthly_reports', btn.dataset.delId);
+          await deleteDoc(ref);
+          window.showToast?.('Arsip laporan dihapus dari cloud.', 'info');
+        });
+      });
+    }
+
+    btnSave?.addEventListener('click', async () => {
+      if (!db || !currentUser) {
+        window.showToast?.('Belum terhubung ke cloud. Mohon tunggu sebentar.', 'error');
+        return;
+      }
+      const name = (periodInput?.value || '').trim();
+      if (!name) {
+        window.showToast?.('Isi nama periode terlebih dahulu (contoh: November 2026).', 'error');
+        return;
+      }
+      const id = slugify(name);
+      const summaryGmv = document.getElementById('kpiGmv')?.textContent || '-';
+      const summaryProfit = document.getElementById('kpiProfit')?.textContent || '-';
+      window.appState.periodLabel = name;
+      window.renderAll();
+
+      const payload = {
+        id,
+        periodName: name,
+        updatedAt: Date.now(),
+        savedBy: currentUser.uid,
+        summaryGmv,
+        summaryProfit,
+        stateJson: JSON.stringify(window.appState)
+      };
+
+      try {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'monthly_reports', id), payload);
+        if (periodInput) periodInput.value = '';
+        window.showToast?.(`Laporan "${name}" tersimpan di cloud & siap dibuka dari HP/laptop lain.`, 'success');
+      } catch (err) {
+        console.error(err);
+        window.showToast?.('Gagal menyimpan ke cloud: ' + err.message, 'error');
+      }
+    });
+
+    async function initCloud() {
+      try {
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        if (!firebaseConfig) {
+          setBadge(false, 'Mode Offline (Tanpa Cloud)');
+          if (listContainer) {
+            listContainer.innerHTML = `
+              <div class="col-span-full text-center text-xs text-slate-400 py-8 border border-dashed border-slate-700/70 rounded-xl">
+                Mode Offline — fitur arsip cloud belum aktif di lingkungan ini.
+              </div>`;
+          }
+          return;
+        }
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) return;
+        setBadge(true, 'Tersinkron Cloud (Multi-Device)');
+
+        const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'monthly_reports');
+        onSnapshot(
+          colRef,
+          (snap) => {
+            archives = [];
+            snap.forEach(d => archives.push({ id: d.id, ...d.data() }));
+            renderArchives();
+          },
+          (err) => {
+            console.error(err);
+            setBadge(false, 'Gagal memuat arsip');
+          }
+        );
+      } catch (err) {
+        console.error(err);
+        setBadge(false, 'Offline / Gagal Terhubung');
+      }
+    }
+
+    initCloud();
+  </script>
+</body>
+</html>
