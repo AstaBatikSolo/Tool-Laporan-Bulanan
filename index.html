@@ -1235,7 +1235,16 @@
         // Tempelkan objek firebaseConfig asli (copy-paste teks, bukan screenshot)
         // menggantikan null di bawah saat meng-upload ke GitHub Pages.
         // ============================================================
-        const CUSTOM_FIREBASE_CONFIG = null;
+        const CUSTOM_FIREBASE_CONFIG = {
+          apiKey: "AIzaSyAn1csclAWgWtKikYfnhETXtR4odDfW0Uo",
+          authDomain: "laporan-bulanan-e1332.firebaseapp.com",
+          databaseURL: "https://laporan-bulanan-e1332-default-rtdb.asia-southeast1.firebasedatabase.app",
+          projectId: "laporan-bulanan-e1332",
+          storageBucket: "laporan-bulanan-e1332.firebasestorage.app",
+          messagingSenderId: "1044783680901",
+          appId: "1:1044783680901:web:a1a53c300c916a66edc8ec",
+          measurementId: "G-ZR7M7V61KV"
+        };
 
         const envConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
         const firebaseConfig = envConfig || CUSTOM_FIREBASE_CONFIG;
