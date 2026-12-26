@@ -159,7 +159,7 @@
               <i class="fa-solid fa-bullhorn text-orange-400"></i>
             </div>
             <p id="kpiAds" class="text-2xl font-bold text-orange-300 mt-2">Rp 0</p>
-            <p id="kpiAdsSub" class="text-xs text-slate-400 mt-1">ROI: 0,00x | 0 SKU</p>
+            <p id="kpiAdsSub" class="text-xs text-slate-400 mt-1">ROI: 0,00x | Terjual: 0 pcs</p>
           </div>
           <div class="panel-card rounded-2xl p-5">
             <div class="flex items-center justify-between text-xs text-slate-400 uppercase tracking-wider">
@@ -184,16 +184,22 @@
             </div>
             <p id="kpiProfit" class="text-2xl font-bold text-emerald-300 mt-2">Rp 0</p>
             <p id="kpiProfitSub" class="text-xs text-slate-400 mt-1">Margin Bersih: 0,00%</p>
+            <p class="text-[10px] text-slate-500 mt-1.5 leading-snug">Rumus: GMV − (Admin &amp; Pajak) − Iklan − Affiliate − HPP</p>
           </div>
         </div>
 
         <!-- Breakdown Real Penjualan -->
         <div class="panel-card rounded-2xl p-5 sm:p-6">
-          <h3 class="text-base font-serif font-semibold text-white mb-4 flex items-center gap-2">
-            <i class="fa-solid fa-clipboard-list text-gold-400"></i> Breakdown Real Penjualan (Semua Pesanan)
-          </h3>
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-3">
-            <div class="bg-obsidian-900 border border-slate-700/60 rounded-xl p-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <h3 class="text-base font-serif font-semibold text-white flex items-center gap-2">
+              <i class="fa-solid fa-clipboard-list text-gold-400"></i> Breakdown Real Penjualan (Semua Pesanan)
+            </h3>
+            <span id="balanceCheckBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-obsidian-900 border border-slate-700 text-slate-300">
+              Balance Resi &amp; Pcs: Menunggu data
+            </span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div class="bg-obsidian-900 border border-slate-700/70 rounded-xl p-3">
               <p class="text-[10px] uppercase tracking-wider text-slate-400">Total Order</p>
               <p id="statTotalOrders" class="text-lg font-bold text-white mt-1">0</p>
             </div>
@@ -224,9 +230,19 @@
               <p class="text-[10px] uppercase tracking-wider text-purple-400">Total Qty (Pcs)</p>
               <p id="statTotalPcs" class="text-lg font-bold text-purple-300 mt-1">0</p>
             </div>
+            <div class="bg-obsidian-900 border border-emerald-500/40 rounded-xl p-3">
+              <p class="text-[10px] uppercase tracking-wider text-emerald-400">Real Bersih (Pcs)</p>
+              <p id="statRealNetPcs" class="text-lg font-bold text-emerald-300 mt-1">0</p>
+              <p class="text-[9px] text-slate-400 mt-0.5">Qty − Batal − Retur − Gagal</p>
+            </div>
             <div class="bg-obsidian-900 border border-gold-400/25 rounded-xl p-3">
               <p class="text-[10px] uppercase tracking-wider text-gold-300">Total Resi Unik</p>
               <p id="statTotalResi" class="text-lg font-bold text-gold-300 mt-1">0</p>
+            </div>
+            <div class="bg-obsidian-900 border border-teal-500/40 rounded-xl p-3">
+              <p class="text-[10px] uppercase tracking-wider text-teal-300">Real Resi (Bersih)</p>
+              <p id="statRealNetResi" class="text-lg font-bold text-teal-300 mt-1">0</p>
+              <p class="text-[9px] text-slate-400 mt-0.5">Resi − Batal − Retur − Gagal</p>
             </div>
           </div>
         </div>
@@ -649,7 +665,7 @@
       setTxt('kpiAdmin', fmtRp(m.totalAdminAndTax));
       setTxt('kpiAdminSub', `Admin ${fmtRp(m.adminPctFee)} | Pajak ${fmtRp(m.taxTotal)} | Order ${fmtRp(m.procFeeTotal)}`);
       setTxt('kpiAds', fmtRp(m.adSpend));
-      setTxt('kpiAdsSub', `ROI: ${s.ads.roi.toFixed(2).replace('.', ',')}x | ${fmtNum(s.ads.totalOrders)} SKU`);
+      setTxt('kpiAdsSub', `ROI: ${s.ads.roi.toFixed(2).replace('.', ',')}x | Terjual: ${fmtNum(s.ads.totalOrders)} pcs`);
       setTxt('kpiAffiliate', fmtRp(m.affComm));
       setTxt('kpiAffiliateSub', `GMV Kreator: ${fmtRp(s.affiliate.gmv)}`);
       setTxt('kpiHpp', fmtRp(m.totalHppActive));
@@ -667,8 +683,27 @@
       setTxt('statFailedDeliveryQty', `${fmtNum(s.orders.failedDeliveryQty)} pcs`);
       setTxt('statReturned', fmtNum(s.orders.returned));
       setTxt('statReturnedQty', `${fmtNum(s.orders.returnedQty)} pcs`);
+
+      const totalDeductionQty = (s.orders.cancelledBuyerQty || 0) + (s.orders.failedDeliveryQty || 0) + (s.orders.returnedQty || 0);
+      const realNetPcs = Math.max(0, (s.orders.totalQty || 0) - totalDeductionQty);
+
+      const totalDeductionOrders = (s.orders.cancelledBuyer || 0) + (s.orders.failedDelivery || 0) + (s.orders.returned || 0);
+      const baseResi = s.orders.uniqueResi || s.orders.totalUniqueOrders || 0;
+      const realNetResi = Math.max(0, baseResi - totalDeductionOrders);
+
       setTxt('statTotalPcs', fmtNum(s.orders.totalQty));
+      setTxt('statRealNetPcs', fmtNum(realNetPcs));
       setTxt('statTotalResi', fmtNum(s.orders.uniqueResi));
+      setTxt('statRealNetResi', fmtNum(realNetResi));
+
+      const balanceBadge = document.getElementById('balanceCheckBadge');
+      if (balanceBadge) {
+        if ((s.orders.totalUniqueOrders || 0) === 0) {
+          balanceBadge.textContent = 'Balance Resi & Pcs: Menunggu data';
+        } else {
+          balanceBadge.textContent = `Potongan: ${fmtNum(totalDeductionOrders)} resi / ${fmtNum(totalDeductionQty)} pcs → Real ${fmtNum(realNetResi)} resi, ${fmtNum(realNetPcs)} pcs`;
+        }
+      }
 
       // File status labels & auto-lock upload slots once uploaded
       const fileSlots = [
@@ -1015,7 +1050,9 @@
         { Metrik: 'Gagal Kirim / Ditolak', Nilai: s.orders.failedDelivery },
         { Metrik: 'Returned (Retur)', Nilai: s.orders.returned },
         { Metrik: 'Total Qty (Pcs)', Nilai: s.orders.totalQty },
+        { Metrik: 'Real Bersih (Pcs)', Nilai: Math.max(0, (s.orders.totalQty || 0) - (s.orders.cancelledBuyerQty || 0) - (s.orders.failedDeliveryQty || 0) - (s.orders.returnedQty || 0)) },
         { Metrik: 'Total Resi Unik', Nilai: s.orders.uniqueResi },
+        { Metrik: 'Real Resi (Bersih)', Nilai: Math.max(0, (s.orders.uniqueResi || s.orders.totalUniqueOrders || 0) - ((s.orders.cancelledBuyer || 0) + (s.orders.failedDelivery || 0) + (s.orders.returned || 0))) },
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), 'RINGKASAN GLOBAL');
 
