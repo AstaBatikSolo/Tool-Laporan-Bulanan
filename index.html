@@ -808,18 +808,16 @@
           returnedQty += o.qty;
         } else if (st.includes('selesai') || st.includes('completed')) {
           completed++;
-        } else if (st.includes('dikirim') || st.includes('shipped') || st.includes('transit')) {
+        } else if (st.includes('kirim') || st.includes('shipped') || st.includes('transit')) {
           shipped++;
         } else {
           pending++;
         }
       });
 
-      const totalUniqueOrders = orderMap.size;
-      const activeOrders = totalUniqueOrders - (cancelledBuyer + failedDelivery);
-
+      const activeOrders = completed + shipped + pending + returned;
       window.appState.orders = {
-        totalUniqueOrders,
+        totalUniqueOrders: orderMap.size,
         completed,
         shipped,
         cancelledBuyer,
@@ -829,32 +827,39 @@
         returned,
         returnedQty,
         pending,
-        activeOrders: Math.max(0, activeOrders),
+        activeOrders,
         totalQty,
         uniqueResi: resiSet.size,
         qtyByProduct,
         fileName
       };
-      window.appState.periodLabel = fileName.replace(/\.xlsx?$/i, '');
     }
 
-    // Parse 2: GMV Max Ads
+    // Parse 2: GMV Max (Campaign Overview)
     function parseAdsWorkbook(wb, fileName) {
       const ws = wb.Sheets[wb.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      if (!rows.length) throw new Error('File iklan GMV Max kosong.');
+
       const daily = [];
-      let totalSpend = 0, totalOrders = 0, totalGross = 0;
+      let totalSpend = 0;
+      let totalOrders = 0;
+      let totalGross = 0;
 
       rows.forEach(r => {
-        const dateRaw = String(r['Per Hari'] || r['Date'] || '').trim();
-        if (!dateRaw || dateRaw === '-' || dateRaw.toLowerCase().includes('total')) return;
-        const spend = parseNumber(r['Biaya'] || r['Cost']);
-        const orders = parseNumber(r['Pesanan SKU (Toko saat ini)'] || r['Orders']);
-        const gross = parseNumber(r['Penghasilan bruto (Toko saat ini)'] || r['Gross revenue']);
-        daily.push({ date: dateRaw.slice(0, 10), spend, orders, gross });
-        totalSpend += spend;
-        totalOrders += orders;
-        totalGross += gross;
+        const dateVal = String(r['Date'] || r['Tanggal'] || r['Day'] || Object.values(r)[0] || '').trim();
+        if (!dateVal || dateVal === '-' || dateVal.toLowerCase().includes('total')) return;
+
+        const spend = parseNumber(r['Cost'] ?? r['Spend'] ?? r['Biaya'] ?? r['Biaya iklan'] ?? 0);
+        const orders = parseNumber(r['SKU orders'] ?? r['Orders'] ?? r['Pesanan SKU'] ?? r['Pesanan'] ?? 0);
+        const gross = parseNumber(r['Gross revenue'] ?? r['Omzet bruto'] ?? r['GMV'] ?? 0);
+
+        if (spend > 0 || orders > 0 || gross > 0) {
+          daily.push({ date: dateVal, spend, orders, gross });
+          totalSpend += spend;
+          totalOrders += orders;
+          totalGross += gross;
+        }
       });
 
       window.appState.ads = {
@@ -901,18 +906,68 @@
       };
     }
 
-    // Parse 4: Affiliate Core Metrics
+    // Parse 4: Affiliate Core Metrics (flexible header & ID/EN support)
     function parseAffiliateWorkbook(wb, fileName) {
       const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
-      const row = rows.find(r => String(r['GMV dari kreator'] || '').trim() !== '' && !String(r['GMV dari kreator']).toLowerCase().includes('total')) || rows[0];
-      if (!row) throw new Error('Data Affiliate tidak ditemukan.');
+      const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      if (!matrix.length) throw new Error('Data Affiliate kosong.');
+
+      // Cari baris header yang mengandung kata kunci GMV / Komisi / Commission / Creator
+      let headerRowIdx = -1;
+      for (let i = 0; i < Math.min(10, matrix.length); i++) {
+        const rowStr = matrix[i].map(c => String(c).toLowerCase()).join(' ');
+        if (rowStr.includes('gmv') || rowStr.includes('komisi') || rowStr.includes('commission') || rowStr.includes('kreator') || rowStr.includes('creator')) {
+          headerRowIdx = i;
+          break;
+        }
+      }
+      if (headerRowIdx === -1) headerRowIdx = 0;
+
+      const headers = matrix[headerRowIdx].map(h => String(h).trim().toLowerCase());
+      const findColIdx = (patterns) => {
+        for (const p of patterns) {
+          const idx = headers.findIndex(h => h.includes(p));
+          if (idx >= 0) return idx;
+        }
+        return -1;
+      };
+
+      const gmvIdx = findColIdx(['gmv dari kreator', 'creator gmv', 'gmv affiliate', 'gmv']);
+      const itemsIdx = findColIdx(['produk yang terjual', 'items sold', 'qty', 'jumlah produk', 'terjual']);
+      const refundIdx = findColIdx(['pengembalian dana', 'refund']);
+      const commIdx = findColIdx(['perkiraan komisi', 'estimated commission', 'komisi', 'commission']);
+
+      const dataRows = matrix.slice(headerRowIdx + 1).filter(r => r.some(c => String(c).trim() !== ''));
+      if (!dataRows.length) throw new Error('Baris data Affiliate tidak ditemukan.');
+
+      // Ambil baris ringkasan/total jika ada, atau jumlahkan semua baris numerik
+      const totalRow = dataRows.find(r => {
+        const first = String(r[0] || '').toLowerCase();
+        return first.includes('total') || first.includes('ringkasan') || first.includes('keseluruhan');
+      });
+
+      const readVal = (row, idx) => (idx >= 0 && row ? parseNumber(row[idx]) : 0);
+      let gmv = 0, items = 0, refund = 0, commission = 0;
+
+      if (totalRow) {
+        gmv = readVal(totalRow, gmvIdx);
+        items = readVal(totalRow, itemsIdx);
+        refund = readVal(totalRow, refundIdx);
+        commission = readVal(totalRow, commIdx);
+      } else {
+        dataRows.forEach(r => {
+          gmv += readVal(r, gmvIdx);
+          items += readVal(r, itemsIdx);
+          refund += readVal(r, refundIdx);
+          commission += readVal(r, commIdx);
+        });
+      }
 
       window.appState.affiliate = {
-        gmv: parseNumber(row['GMV dari kreator']),
-        items: parseNumber(row['Produk yang terjual dari kreator']),
-        refund: parseNumber(row['Pengembalian dana']),
-        commission: parseNumber(row['Perkiraan komisi']),
+        gmv,
+        items,
+        refund,
+        commission,
         fileName
       };
     }
@@ -1175,13 +1230,21 @@
 
     async function initCloud() {
       try {
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        // ============================================================
+        // KONFIGURASI FIREBASE PRIBADI (UNTUK GITHUB PAGES / MULTI-DEVICE)
+        // Tempelkan objek firebaseConfig asli (copy-paste teks, bukan screenshot)
+        // menggantikan null di bawah saat meng-upload ke GitHub Pages.
+        // ============================================================
+        const CUSTOM_FIREBASE_CONFIG = null;
+
+        const envConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const firebaseConfig = envConfig || CUSTOM_FIREBASE_CONFIG;
         if (!firebaseConfig) {
           setBadge(false, 'Mode Offline (Tanpa Cloud)');
           if (listContainer) {
             listContainer.innerHTML = `
               <div class="col-span-full text-center text-xs text-slate-400 py-8 border border-dashed border-slate-700/70 rounded-xl">
-                Mode Offline — fitur arsip cloud belum aktif di lingkungan ini.
+                Mode Offline — isi <code>CUSTOM_FIREBASE_CONFIG</code> di dalam file <code>index.html</code> untuk mengaktifkan arsip cloud di GitHub Pages.
               </div>`;
           }
           return;
