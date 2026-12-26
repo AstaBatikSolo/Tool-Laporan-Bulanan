@@ -160,6 +160,7 @@
             </div>
             <p id="kpiAds" class="text-2xl font-bold text-orange-300 mt-2">Rp 0</p>
             <p id="kpiAdsSub" class="text-xs text-slate-400 mt-1">ROI: 0,00x | Terjual: 0 pcs</p>
+            <p id="kpiAdsDetail" class="text-[11px] text-orange-200/80 mt-1">Total Pesanan Iklan: 0 | Omzet Iklan: Rp 0</p>
           </div>
           <div class="panel-card rounded-2xl p-5">
             <div class="flex items-center justify-between text-xs text-slate-400 uppercase tracking-wider">
@@ -666,6 +667,7 @@
       setTxt('kpiAdminSub', `Admin ${fmtRp(m.adminPctFee)} | Pajak ${fmtRp(m.taxTotal)} | Order ${fmtRp(m.procFeeTotal)}`);
       setTxt('kpiAds', fmtRp(m.adSpend));
       setTxt('kpiAdsSub', `ROI: ${s.ads.roi.toFixed(2).replace('.', ',')}x | Terjual: ${fmtNum(s.ads.totalOrders)} pcs`);
+      setTxt('kpiAdsDetail', `Total Pesanan Iklan: ${fmtNum(s.ads.totalOrders)} | Omzet Iklan: ${fmtRp(s.ads.totalGross)}`);
       setTxt('kpiAffiliate', fmtRp(m.affComm));
       setTxt('kpiAffiliateSub', `GMV Kreator: ${fmtRp(s.affiliate.gmv)}`);
       setTxt('kpiHpp', fmtRp(m.totalHppActive));
@@ -876,33 +878,73 @@
       const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
       if (!rows.length) throw new Error('File iklan GMV Max kosong.');
 
+      const normalizeKey = (k) => String(k || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const pickValue = (row, keys) => {
+        const entries = Object.entries(row);
+        for (const target of keys) {
+          const tNorm = normalizeKey(target);
+          const found = entries.find(([k]) => {
+            const kNorm = normalizeKey(k);
+            return kNorm === tNorm || kNorm.includes(tNorm);
+          });
+          if (found && String(found[1]).trim() !== '') {
+            return found[1];
+          }
+        }
+        return '';
+      };
+
       const daily = [];
       let totalSpend = 0;
       let totalOrders = 0;
       let totalGross = 0;
+      let roiSum = 0;
+      let roiCount = 0;
 
       rows.forEach(r => {
-        const dateVal = String(r['Date'] || r['Tanggal'] || r['Day'] || Object.values(r)[0] || '').trim();
-        if (!dateVal || dateVal === '-' || dateVal.toLowerCase().includes('total')) return;
+        const dateVal = String(pickValue(r, ['Date', 'Tanggal', 'Day', 'Periode']) || Object.values(r)[0] || '').trim();
+        if (!dateVal || dateVal === '-' || /total|ringkasan|summary/i.test(dateVal)) return;
 
-        const spend = parseNumber(r['Cost'] ?? r['Spend'] ?? r['Biaya'] ?? r['Biaya iklan'] ?? 0);
-        const orders = parseNumber(r['SKU orders'] ?? r['Orders'] ?? r['Pesanan SKU'] ?? r['Pesanan'] ?? 0);
-        const gross = parseNumber(r['Gross revenue'] ?? r['Omzet bruto'] ?? r['GMV'] ?? 0);
+        const spend = parseNumber(pickValue(r, ['Cost', 'Spend', 'Biaya', 'Biaya iklan', 'Ad spend', 'Amount spent']));
+        const orders = parseNumber(pickValue(r, ['SKU orders', 'Orders', 'Pesanan SKU', 'Pesanan', 'Purchases', 'Conversions', 'Items sold', 'Pcs']));
+        let gross = parseNumber(pickValue(r, ['Gross revenue', 'Gross merchandise value', 'Omzet bruto', 'GMV', 'Revenue', 'Sales']));
+
+        const rawRoi = String(pickValue(r, ['ROI', 'ROAS', 'Gross ROI', 'Return on ad spend']) || '').trim();
+        let rowRoi = 0;
+        if (rawRoi) {
+          if (rawRoi.includes('%')) {
+            rowRoi = parseNumber(rawRoi) / 100;
+          } else {
+            rowRoi = parseNumber(rawRoi);
+          }
+        }
+
+        if (gross <= 0 && spend > 0 && rowRoi > 0) {
+          gross = spend * rowRoi;
+        }
 
         if (spend > 0 || orders > 0 || gross > 0) {
           daily.push({ date: dateVal, spend, orders, gross });
           totalSpend += spend;
           totalOrders += orders;
           totalGross += gross;
+          if (rowRoi > 0) {
+            roiSum += rowRoi;
+            roiCount++;
+          }
         }
       });
+
+      const computedRoi = totalSpend > 0 && totalGross > 0
+        ? totalGross / totalSpend
+        : (roiCount > 0 ? roiSum / roiCount : 0);
 
       window.appState.ads = {
         daily,
         totalSpend,
         totalOrders,
         totalGross,
-        roi: totalSpend > 0 ? totalGross / totalSpend : 0,
+        roi: computedRoi,
         fileName
       };
     }
@@ -1039,6 +1081,9 @@
         { Metrik: `Pajak 0,5% (${s.taxMode})`, Nilai: m.taxTotal },
         { Metrik: 'Biaya Pemrosesan Pesanan', Nilai: m.procFeeTotal },
         { Metrik: 'Total Iklan GMV Max', Nilai: m.adSpend },
+        { Metrik: 'Total Pesanan Iklan (SKU Orders)', Nilai: s.ads.totalOrders },
+        { Metrik: 'Omzet Iklan GMV Max', Nilai: s.ads.totalGross },
+        { Metrik: 'ROI Iklan GMV Max', Nilai: Number(s.ads.roi.toFixed(2)) },
         { Metrik: 'Komisi Affiliate', Nilai: m.affComm },
         { Metrik: 'Total HPP Produk (Aktif)', Nilai: m.totalHppActive },
         { Metrik: 'Estimasi Laba Bersih', Nilai: m.netProfit },
