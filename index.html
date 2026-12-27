@@ -69,7 +69,58 @@
 
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-  <div class="flex flex-col lg:flex-row min-h-screen">
+  <!-- LAYAR LOGIN -->
+  <div id="loginOverlay" class="fixed inset-0 z-40 bg-obsidian-950/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-md panel-card rounded-2xl p-6 sm:p-8 border-gold-400/30 space-y-6">
+      <div class="text-center space-y-1.5">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-gold-400/15 border border-gold-400/35 text-gold-300 flex items-center justify-center text-xl">
+          <i class="fa-solid fa-lock"></i>
+        </div>
+        <h1 class="font-serif text-2xl font-bold text-gold-300 tracking-wide">Batik Bulansari</h1>
+        <p class="text-xs text-slate-400">Masuk untuk mengakses Laporan Penjualan & Iklan TikTok</p>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label for="loginUsername" class="block text-xs font-medium text-slate-300 mb-1.5">Username</label>
+          <div class="relative">
+            <i class="fa-regular fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+            <input id="loginUsername" type="text" autocomplete="username" required placeholder="Masukkan username"
+              class="w-full bg-obsidian-900 border border-slate-700/80 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold-400" />
+          </div>
+        </div>
+
+        <div>
+          <label for="loginPassword" class="block text-xs font-medium text-slate-300 mb-1.5">Sandi</label>
+          <div class="relative">
+            <i class="fa-solid fa-key absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+            <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Masukkan sandi"
+              class="w-full bg-obsidian-900 border border-slate-700/80 rounded-xl pl-10 pr-11 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold-400" />
+            <button type="button" id="togglePasswordBtn" aria-label="Tampilkan sandi"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-gold-300 text-xs p-1">
+              <i class="fa-regular fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none">
+          <input id="rememberSessionCheckbox" type="checkbox" checked class="rounded border-slate-600 bg-obsidian-900 text-amber-500 focus:ring-0" />
+          <span>Ingat sesi di browser ini</span>
+        </label>
+
+        <p id="loginErrorMsg" class="hidden text-xs text-rose-300 bg-rose-950/60 border border-rose-500/30 rounded-xl px-3.5 py-2.5">
+          Username atau sandi tidak sesuai.
+        </p>
+
+        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-semibold text-sm transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-right-to-bracket"></i> Masuk ke Dashboard
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APLIKASI UTAMA -->
+  <div id="appShell" class="hidden flex-col lg:flex-row min-h-screen">
     <aside class="w-full lg:w-64 bg-obsidian-950 border-b lg:border-b-0 lg:border-r border-gold-400/15 flex-shrink-0">
       <div class="p-5 flex items-center justify-between lg:block">
         <div>
@@ -104,6 +155,9 @@
           </button>
           <button type="button" id="btnResetAll" class="w-full py-2 px-3 rounded-xl bg-obsidian-800 hover:bg-rose-950/60 text-slate-300 hover:text-rose-300 border border-slate-700/70 text-xs font-medium transition flex items-center justify-center gap-2">
             <i class="fa-solid fa-rotate-left"></i> Atur Ulang Data
+          </button>
+          <button type="button" id="btnLogout" class="w-full py-2 px-3 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 text-slate-400 hover:text-white border border-slate-800 text-xs font-medium transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-right-from-bracket"></i> Keluar
           </button>
         </div>
       </nav>
@@ -321,15 +375,14 @@
         </div>
       </section>
 
-      <!-- TAB: UNGGAH BERKAS (DESAIN MODERN + BISA GANTI / HAPUS SATUAN) -->
+      <!-- TAB: UNGGAH BERKAS -->
       <section id="tab-upload" class="tab-section hidden space-y-6">
-        <!-- Header & Progres Unggah -->
         <div class="panel-card rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div class="space-y-1">
             <h3 class="text-base font-serif font-semibold text-white flex items-center gap-2">
               <i class="fa-solid fa-cloud-arrow-up text-gold-400"></i> Pusat Unggah Berkas TikTok
             </h3>
-            <p class="text-xs text-slate-400">Tarik & lepas berkas Excel/CSV ke kartu yang sesuai. Jika salah pilih berkas, langsung klik <span class="text-gold-300 font-medium">Ganti</span> atau <span class="text-rose-300 font-medium">Hapus</span> tanpa perlu mengulang dari awal.</p>
+            <p class="text-xs text-slate-400">Tarik & lepas berkas Excel/CSV ke kartu yang sesuai. Jika salah pilih berkas, langsung klik <span class="text-gold-300 font-medium">Ganti Berkas</span> atau <span class="text-rose-300 font-medium">Hapus</span>.</p>
           </div>
           <div class="flex-shrink-0 w-full sm:w-56">
             <div class="flex items-center justify-between text-[11px] mb-1.5">
@@ -342,9 +395,7 @@
           </div>
         </div>
 
-        <!-- Grid 4 Kartu Modern -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <!-- 1. Pesanan -->
           <div id="cardUploadOrders" class="upload-card rounded-2xl p-5 flex flex-col gap-4">
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-3">
@@ -379,7 +430,6 @@
             </div>
           </div>
 
-          <!-- 2. GMV Max -->
           <div id="cardUploadAds" class="upload-card rounded-2xl p-5 flex flex-col gap-4">
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-3">
@@ -414,7 +464,6 @@
             </div>
           </div>
 
-          <!-- 3. Performa Toko -->
           <div id="cardUploadShop" class="upload-card rounded-2xl p-5 flex flex-col gap-4">
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-3">
@@ -449,7 +498,6 @@
             </div>
           </div>
 
-          <!-- 4. Ringkasan Afiliasi -->
           <div id="cardUploadAffiliate" class="upload-card rounded-2xl p-5 flex flex-col gap-4">
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-3">
@@ -579,6 +627,28 @@
   </div>
 
   <script>
+    const AUTH_USER = 'bulansari';
+    const AUTH_PASS = 'bulansari123';
+    const AUTH_STORAGE_KEY = 'bulansari_auth_v1';
+
+    function isAuthenticated() {
+      return localStorage.getItem(AUTH_STORAGE_KEY) === '1' || sessionStorage.getItem(AUTH_STORAGE_KEY) === '1';
+    }
+
+    function applyAuthState() {
+      const overlay = document.getElementById('loginOverlay');
+      const shell = document.getElementById('appShell');
+      if (isAuthenticated()) {
+        overlay?.classList.add('hidden');
+        shell?.classList.remove('hidden');
+        shell?.classList.add('flex');
+      } else {
+        overlay?.classList.remove('hidden');
+        shell?.classList.add('hidden');
+        shell?.classList.remove('flex');
+      }
+    }
+
     const DEFAULT_PRODUCTS = [
       { key: 'KATUN', name: 'KATUN', hargaAwal: 260000, diskonPct: 53, voucherRp: 0, hpp: 80000 },
       { key: 'DOBBY', name: 'DOBBY', hargaAwal: 305000, diskonPct: 53, voucherRp: 0, hpp: 100000 },
@@ -940,7 +1010,6 @@
           : `Potongan: ${fmtNum(totalDeductionOrders)} resi / ${fmtNum(totalDeductionQty)} unit → Realisasi ${fmtNum(realNetResi)} resi, ${fmtNum(realNetPcs)} unit`;
       }
 
-      // Update Modern Upload Cards (TIDAK TERKUNCI — bisa ganti/hapus satuan)
       const uploadSlots = [
         { key: 'orders', cardId: 'cardUploadOrders', badgeId: 'badgeOrders', ctaId: 'ctaOrders', statusId: 'statusFileOrders', actionsId: 'actionsOrders', name: s.orders.fileName },
         { key: 'ads', cardId: 'cardUploadAds', badgeId: 'badgeAds', ctaId: 'ctaAds', statusId: 'statusFileAds', actionsId: 'actionsAds', name: s.ads.fileName },
@@ -1223,6 +1292,44 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      applyAuthState();
+
+      document.getElementById('togglePasswordBtn')?.addEventListener('click', () => {
+        const input = document.getElementById('loginPassword');
+        const icon = document.querySelector('#togglePasswordBtn i');
+        if (!input) return;
+        const isPwd = input.type === 'password';
+        input.type = isPwd ? 'text' : 'password';
+        if (icon) icon.className = isPwd ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+      });
+
+      document.getElementById('loginForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const u = (document.getElementById('loginUsername')?.value || '').trim();
+        const p = document.getElementById('loginPassword')?.value || '';
+        const errEl = document.getElementById('loginErrorMsg');
+        const remember = document.getElementById('rememberSessionCheckbox')?.checked;
+
+        if (u === AUTH_USER && p === AUTH_PASS) {
+          errEl?.classList.add('hidden');
+          if (remember) localStorage.setItem(AUTH_STORAGE_KEY, '1');
+          else sessionStorage.setItem(AUTH_STORAGE_KEY, '1');
+          applyAuthState();
+          window.renderAll();
+          showToast('Selamat datang, Bulansari.', 'success');
+        } else {
+          errEl?.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btnLogout')?.addEventListener('click', () => {
+        localStorage.removeItem(AUTH_STORAGE_KEY);
+        sessionStorage.removeItem(AUTH_STORAGE_KEY);
+        document.getElementById('loginPassword').value = '';
+        applyAuthState();
+        showToast('Anda telah keluar.', 'info');
+      });
+
       const tabTitles = {
         overview: 'Ringkasan Eksekutif',
         upload: 'Unggah Berkas TikTok (.xlsx)',
@@ -1254,14 +1361,12 @@
       document.getElementById('chartMetricSelect')?.addEventListener('change', (e) => { window.appState.chartConfig.metric = e.target.value; renderCharts(); });
       document.getElementById('chartRangeSelect')?.addEventListener('change', (e) => { window.appState.chartConfig.range = e.target.value; renderCharts(); });
 
-      // Tombol Ganti Berkas
       document.querySelectorAll('[data-replace]').forEach(btn => {
         btn.addEventListener('click', () => {
           document.getElementById(btn.dataset.replace)?.click();
         });
       });
 
-      // Tombol Hapus Berkas Satuan
       document.querySelectorAll('[data-remove]').forEach(btn => {
         btn.addEventListener('click', () => {
           const key = btn.dataset.remove;
