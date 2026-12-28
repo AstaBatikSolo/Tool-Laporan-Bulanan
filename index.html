@@ -284,15 +284,23 @@
               <p id="statCancelled" class="text-lg font-bold text-rose-300 mt-1">0</p>
               <p id="statCancelledQty" class="text-[10px] text-slate-400 mt-0.5">0 unit</p>
             </div>
-            <div class="bg-obsidian-900 border border-orange-500/25 rounded-xl p-3">
-              <p class="text-[10px] uppercase tracking-wider text-orange-400">Gagal Kirim / Ditolak</p>
+            <div id="cardFailedDelivery" role="button" tabindex="0" title="Klik untuk melihat nomor pesanan dan resi gagal kirim"
+              class="bg-obsidian-900 border border-orange-500/35 hover:border-orange-400 cursor-pointer rounded-xl p-3 transition">
+              <div class="flex items-center justify-between gap-1">
+                <p class="text-[10px] uppercase tracking-wider text-orange-400">Gagal Kirim / Ditolak</p>
+                <i class="fa-solid fa-up-right-from-square text-[9px] text-orange-300"></i>
+              </div>
               <p id="statFailedDelivery" class="text-lg font-bold text-orange-300 mt-1">0</p>
-              <p id="statFailedDeliveryQty" class="text-[10px] text-slate-400 mt-0.5">0 unit</p>
+              <p id="statFailedDeliveryQty" class="text-[10px] text-slate-400 mt-0.5">0 unit • Klik cek resi</p>
             </div>
-            <div class="bg-obsidian-900 border border-amber-500/25 rounded-xl p-3">
-              <p class="text-[10px] uppercase tracking-wider text-amber-400">Retur Barang</p>
+            <div id="cardReturned" role="button" tabindex="0" title="Klik untuk melihat nomor pesanan dan resi retur"
+              class="bg-obsidian-900 border border-amber-500/35 hover:border-amber-400 cursor-pointer rounded-xl p-3 transition">
+              <div class="flex items-center justify-between gap-1">
+                <p class="text-[10px] uppercase tracking-wider text-amber-400">Retur Barang</p>
+                <i class="fa-solid fa-up-right-from-square text-[9px] text-amber-300"></i>
+              </div>
               <p id="statReturned" class="text-lg font-bold text-amber-300 mt-1">0</p>
-              <p id="statReturnedQty" class="text-[10px] text-slate-400 mt-0.5">0 unit</p>
+              <p id="statReturnedQty" class="text-[10px] text-slate-400 mt-0.5">0 unit • Klik cek resi</p>
             </div>
             <div class="bg-obsidian-900 border border-purple-500/25 rounded-xl p-3">
               <p class="text-[10px] uppercase tracking-wider text-purple-400">Total Kuantitas</p>
@@ -311,6 +319,45 @@
               <p class="text-[10px] uppercase tracking-wider text-teal-300">Realisasi Resi Bersih</p>
               <p id="statRealNetResi" class="text-lg font-bold text-teal-300 mt-1">0</p>
               <p class="text-[9px] text-slate-400 mt-0.5">Resi − Batal − Retur − Gagal</p>
+            </div>
+          </div>
+
+          <!-- Panel Daftar Pesanan & Resi Kembali ke Gudang -->
+          <div id="returnTrackingPanel" class="hidden mt-4 bg-obsidian-950/90 border border-gold-400/30 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h4 id="returnPanelTitle" class="text-sm font-semibold text-white">Daftar Pesanan & Resi Kembali ke Gudang</h4>
+                <p id="returnPanelMeta" class="text-[11px] text-slate-400">0 pesanan</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="returnSearchInput" type="text" placeholder="Cari Order ID / Resi / SKU..."
+                  class="bg-obsidian-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-gold-400" />
+                <button type="button" id="btnCopyAllResi" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-slate-700 text-gold-300 text-xs font-medium transition">
+                  <i class="fa-regular fa-copy mr-1"></i> Salin Semua Resi
+                </button>
+                <button type="button" id="btnExportReturnCsv" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-medium transition">
+                  <i class="fa-solid fa-file-csv mr-1"></i> Unduh CSV
+                </button>
+                <button type="button" id="btnCloseReturnPanel" aria-label="Tutup panel" class="px-2.5 py-1.5 rounded-lg bg-obsidian-800 text-slate-400 hover:text-white text-xs transition">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto max-h-80">
+              <table class="w-full text-xs text-left min-w-[740px]">
+                <thead class="text-[10px] uppercase text-slate-400 border-b border-slate-800 sticky top-0 bg-obsidian-950">
+                  <tr>
+                    <th class="py-2 px-2">Jenis</th>
+                    <th class="py-2 px-2">Nomor Pesanan</th>
+                    <th class="py-2 px-2">Nomor Resi</th>
+                    <th class="py-2 px-2">Produk / SKU</th>
+                    <th class="py-2 px-2 text-right">Unit</th>
+                    <th class="py-2 px-2">Keterangan</th>
+                    <th class="py-2 px-2 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="returnPanelBody" class="divide-y divide-slate-800/80"></tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -673,7 +720,7 @@
       return {
         totalUniqueOrders: 0, completed: 0, shipped: 0, cancelledBuyer: 0, cancelledBuyerQty: 0,
         failedDelivery: 0, failedDeliveryQty: 0, returned: 0, returnedQty: 0, pending: 0,
-        activeOrders: 0, totalQty: 0, uniqueResi: 0, qtyByProduct: {}, fileName: ''
+        activeOrders: 0, totalQty: 0, uniqueResi: 0, qtyByProduct: {}, returnDetails: [], fileName: ''
       };
     }
     function emptyAds() { return { daily: [], totalSpend: 0, totalOrders: 0, totalGross: 0, roi: 0, fileName: '' }; }
@@ -712,6 +759,7 @@
     window.appState = createEmptyState();
     let channelChartInstance = null;
     let adsChartInstance = null;
+    let activeReturnFilter = null; // 'failed' | 'returned' | null
 
     function fmtRp(num) { return 'Rp ' + Math.round(Number(num) || 0).toLocaleString('id-ID'); }
     function fmtNum(num) { return (Number(num) || 0).toLocaleString('id-ID'); }
@@ -838,6 +886,54 @@
       const range = s.chartConfig?.range || 'all';
       if (range === 'all') return allDaily;
       return allDaily.slice(-(Number(range) || allDaily.length));
+    }
+
+    function getFilteredReturnDetails() {
+      if (!activeReturnFilter) return [];
+      const q = (document.getElementById('returnSearchInput')?.value || '').trim().toLowerCase();
+      return (window.appState.orders.returnDetails || []).filter(r => {
+        if (r.category !== activeReturnFilter) return false;
+        if (!q) return true;
+        return `${r.orderId} ${r.trackingId} ${r.items} ${r.reason}`.toLowerCase().includes(q);
+      });
+    }
+
+    function renderReturnPanel() {
+      const panel = document.getElementById('returnTrackingPanel');
+      const tbody = document.getElementById('returnPanelBody');
+      if (!panel || !tbody) return;
+
+      if (!activeReturnFilter) {
+        panel.classList.add('hidden');
+        return;
+      }
+
+      const rows = getFilteredReturnDetails();
+      panel.classList.remove('hidden');
+
+      document.getElementById('returnPanelTitle').textContent = activeReturnFilter === 'failed'
+        ? 'Daftar Pesanan Gagal Kirim / Ditolak (Kembali ke Gudang)'
+        : 'Daftar Pesanan Retur Barang (Kembali ke Gudang)';
+
+      const totalUnits = rows.reduce((sum, r) => sum + (Number(r.qty) || 0), 0);
+      document.getElementById('returnPanelMeta').textContent = `${rows.length} pesanan • ${fmtNum(totalUnits)} unit`;
+
+      tbody.innerHTML = rows.length
+        ? rows.map(r => `
+          <tr class="hover:bg-obsidian-800/50 transition">
+            <td class="py-2 px-2 whitespace-nowrap ${r.category === 'failed' ? 'text-orange-300' : 'text-amber-300'} font-medium">${r.categoryLabel}</td>
+            <td class="py-2 px-2 font-mono text-white whitespace-nowrap">${r.orderId}</td>
+            <td class="py-2 px-2 font-mono text-gold-300 whitespace-nowrap">${r.trackingId}</td>
+            <td class="py-2 px-2 text-slate-200">${r.items}</td>
+            <td class="py-2 px-2 text-right font-semibold text-white whitespace-nowrap">${fmtNum(r.qty)}</td>
+            <td class="py-2 px-2 text-slate-400 max-w-xs truncate" title="${r.reason}">${r.reason}</td>
+            <td class="py-2 px-2 text-right whitespace-nowrap">
+              <button type="button" data-copy-resi="${r.trackingId}" class="px-2.5 py-1 rounded bg-obsidian-800 hover:bg-slate-700 text-gold-300 text-[11px] transition">
+                Salin Resi
+              </button>
+            </td>
+          </tr>`).join('')
+        : `<tr><td colspan="7" class="py-6 text-center text-slate-500">Tidak ada pesanan yang cocok dengan filter ini.</td></tr>`;
     }
 
     function renderCharts() {
@@ -990,9 +1086,9 @@
       setTxt('statCancelled', fmtNum(s.orders.cancelledBuyer));
       setTxt('statCancelledQty', `${fmtNum(s.orders.cancelledBuyerQty)} unit`);
       setTxt('statFailedDelivery', fmtNum(s.orders.failedDelivery));
-      setTxt('statFailedDeliveryQty', `${fmtNum(s.orders.failedDeliveryQty)} unit`);
+      setTxt('statFailedDeliveryQty', `${fmtNum(s.orders.failedDeliveryQty)} unit • Klik cek resi`);
       setTxt('statReturned', fmtNum(s.orders.returned));
-      setTxt('statReturnedQty', `${fmtNum(s.orders.returnedQty)} unit`);
+      setTxt('statReturnedQty', `${fmtNum(s.orders.returnedQty)} unit • Klik cek resi`);
 
       const totalDeductionQty = (s.orders.cancelledBuyerQty || 0) + (s.orders.failedDeliveryQty || 0) + (s.orders.returnedQty || 0);
       const realNetPcs = Math.max(0, (s.orders.totalQty || 0) - totalDeductionQty);
@@ -1087,6 +1183,7 @@
           </div>`).join('');
       }
 
+      renderReturnPanel();
       renderCharts();
     };
 
@@ -1107,30 +1204,71 @@
         const qty = parseNumber(r['Quantity']);
         const retQty = parseNumber(r['Sku Quantity of return']);
         const trk = String(r['Tracking ID'] || '').trim();
-        const jenis = classifyProduct(r['Seller SKU'], r['Product Name']);
+        const sku = String(r['Seller SKU'] || '').trim();
+        const prodName = String(r['Product Name'] || '').trim();
+        const jenis = classifyProduct(sku, prodName);
+        const itemLabel = sku ? `${jenis} (${sku})` : (prodName || jenis);
+
         totalQty += qty;
         if (trk) resiSet.add(trk);
+
         const combinedReason = `${cancelType} ${cancelReason} ${substatus}`.toLowerCase();
         const isCancelled = status.toLowerCase().includes('batal') || status.toLowerCase().includes('cancel');
         const isFailedDelivery = isCancelled && /gagal|failed|ditolak|reject|undelivered|tidak terkirim|kurir|paket hilang/.test(combinedReason);
         const isReturned = !isCancelled && (/return|retur|pengembalian barang/.test(cancelType.toLowerCase()) || (retQty > 0 && (status.toLowerCase().includes('selesai') || status.toLowerCase().includes('completed'))));
+
         if (!isCancelled) qtyByProduct[jenis] = (qtyByProduct[jenis] || 0) + qty;
-        if (!orderMap.has(oid)) orderMap.set(oid, { status, qty, isCancelled, isFailedDelivery, isReturned });
-        else {
+
+        const reasonText = [cancelType, cancelReason, substatus].filter(Boolean).join(' • ') || status;
+        if (!orderMap.has(oid)) {
+          orderMap.set(oid, {
+            status, qty, isCancelled, isFailedDelivery, isReturned,
+            trackingId: trk, items: new Set([itemLabel]), reason: reasonText
+          });
+        } else {
           const prev = orderMap.get(oid);
           prev.qty += qty;
+          if (trk && !prev.trackingId) prev.trackingId = trk;
+          prev.items.add(itemLabel);
           if (isFailedDelivery) prev.isFailedDelivery = true;
           if (isReturned) prev.isReturned = true;
+          if (reasonText && !prev.reason.includes(reasonText)) prev.reason = `${prev.reason}; ${reasonText}`;
         }
       });
 
       let completed = 0, shipped = 0, cancelledBuyer = 0, cancelledBuyerQty = 0, failedDelivery = 0, failedDeliveryQty = 0, returned = 0, returnedQty = 0, pending = 0;
-      orderMap.forEach(o => {
+      const returnDetails = [];
+
+      orderMap.forEach((o, oid) => {
         const st = o.status.toLowerCase();
-        if (o.isFailedDelivery) { failedDelivery++; failedDeliveryQty += o.qty; }
-        else if (o.isCancelled) { cancelledBuyer++; cancelledBuyerQty += o.qty; }
-        else if (o.isReturned) { returned++; returnedQty += o.qty; }
-        else if (st.includes('selesai') || st.includes('completed')) completed++;
+        if (o.isFailedDelivery) {
+          failedDelivery++;
+          failedDeliveryQty += o.qty;
+          returnDetails.push({
+            orderId: oid,
+            trackingId: o.trackingId || '-',
+            category: 'failed',
+            categoryLabel: 'Gagal Kirim / Ditolak',
+            items: Array.from(o.items).join(', '),
+            qty: o.qty,
+            reason: o.reason || o.status || '-'
+          });
+        } else if (o.isCancelled) {
+          cancelledBuyer++;
+          cancelledBuyerQty += o.qty;
+        } else if (o.isReturned) {
+          returned++;
+          returnedQty += o.qty;
+          returnDetails.push({
+            orderId: oid,
+            trackingId: o.trackingId || '-',
+            category: 'returned',
+            categoryLabel: 'Retur Barang',
+            items: Array.from(o.items).join(', '),
+            qty: o.qty,
+            reason: o.reason || o.status || '-'
+          });
+        } else if (st.includes('selesai') || st.includes('completed')) completed++;
         else if (st.includes('kirim') || st.includes('shipped') || st.includes('transit')) shipped++;
         else pending++;
       });
@@ -1138,7 +1276,8 @@
       window.appState.orders = {
         totalUniqueOrders: orderMap.size, completed, shipped, cancelledBuyer, cancelledBuyerQty,
         failedDelivery, failedDeliveryQty, returned, returnedQty, pending,
-        activeOrders: completed + shipped + pending + returned, totalQty, uniqueResi: resiSet.size, qtyByProduct, fileName
+        activeOrders: completed + shipped + pending + returned, totalQty, uniqueResi: resiSet.size,
+        qtyByProduct, returnDetails, fileName
       };
     }
 
@@ -1287,8 +1426,38 @@
       ]);
       XLSX.utils.book_append_sheet(wb, wsAds, 'IKLAN HARIAN');
 
+      const retRows = s.orders.returnDetails || [];
+      if (retRows.length) {
+        const wsRet = XLSX.utils.aoa_to_sheet([
+          ['Jenis', 'Nomor Pesanan', 'Nomor Resi', 'Produk / SKU', 'Unit', 'Keterangan'],
+          ...retRows.map(r => [r.categoryLabel, r.orderId, r.trackingId, r.items, r.qty, r.reason])
+        ]);
+        XLSX.utils.book_append_sheet(wb, wsRet, 'RETUR_GAGAL_KIRIM');
+      }
+
       XLSX.writeFile(wb, `Laporan_Batik_Bulansari_${new Date().toISOString().slice(0, 10)}.xlsx`);
       showToast('Laporan Excel berhasil diunduh.', 'success');
+    }
+
+    function exportReturnCsv() {
+      const rows = getFilteredReturnDetails();
+      if (!rows.length) {
+        showToast('Tidak ada data retur/gagal kirim untuk diunduh.', 'info');
+        return;
+      }
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csv = [
+        ['Jenis', 'Nomor Pesanan', 'Nomor Resi', 'Produk / SKU', 'Unit', 'Keterangan'].map(esc).join(','),
+        ...rows.map(r => [r.categoryLabel, r.orderId, r.trackingId, r.items, r.qty, r.reason].map(esc).join(','))
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Gudang_${activeReturnFilter}_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV daftar resi gudang berhasil diunduh.', 'success');
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -1350,7 +1519,12 @@
 
       document.getElementById('mobileMenuBtn')?.addEventListener('click', () => document.getElementById('sidebarNav')?.classList.toggle('hidden'));
       document.getElementById('btnExportExcel')?.addEventListener('click', exportToExcel);
-      document.getElementById('btnResetAll')?.addEventListener('click', () => { window.appState = createEmptyState(); window.renderAll(); showToast('Data laporan telah diatur ulang.', 'info'); });
+      document.getElementById('btnResetAll')?.addEventListener('click', () => {
+        activeReturnFilter = null;
+        window.appState = createEmptyState();
+        window.renderAll();
+        showToast('Data laporan telah diatur ulang.', 'info');
+      });
       document.getElementById('taxModeSelect')?.addEventListener('change', (e) => { window.appState.taxMode = e.target.value; window.renderAll(); });
 
       document.getElementById('margin1AffPctInput')?.addEventListener('input', (e) => { window.appState.marginAffiliatePct.scenario1 = Number(e.target.value) || 0; window.renderAll(); });
@@ -1361,6 +1535,33 @@
       document.getElementById('chartMetricSelect')?.addEventListener('change', (e) => { window.appState.chartConfig.metric = e.target.value; renderCharts(); });
       document.getElementById('chartRangeSelect')?.addEventListener('change', (e) => { window.appState.chartConfig.range = e.target.value; renderCharts(); });
 
+      // Klik kartu Gagal Kirim / Retur Barang
+      const toggleReturnFilter = (type) => {
+        activeReturnFilter = activeReturnFilter === type ? null : type;
+        renderReturnPanel();
+      };
+      document.getElementById('cardFailedDelivery')?.addEventListener('click', () => toggleReturnFilter('failed'));
+      document.getElementById('cardReturned')?.addEventListener('click', () => toggleReturnFilter('returned'));
+      document.getElementById('btnCloseReturnPanel')?.addEventListener('click', () => { activeReturnFilter = null; renderReturnPanel(); });
+      document.getElementById('returnSearchInput')?.addEventListener('input', renderReturnPanel);
+      document.getElementById('btnExportReturnCsv')?.addEventListener('click', exportReturnCsv);
+
+      document.getElementById('btnCopyAllResi')?.addEventListener('click', async () => {
+        const resiList = getFilteredReturnDetails().map(r => r.trackingId).filter(t => t && t !== '-');
+        if (!resiList.length) { showToast('Tidak ada nomor resi untuk disalin.', 'info'); return; }
+        await navigator.clipboard?.writeText(resiList.join('\n'));
+        showToast(`${resiList.length} nomor resi berhasil disalin.`, 'success');
+      });
+
+      document.getElementById('returnPanelBody')?.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-copy-resi]');
+        if (!btn) return;
+        const resi = btn.dataset.copyResi;
+        if (!resi || resi === '-') { showToast('Nomor resi belum tersedia.', 'info'); return; }
+        await navigator.clipboard?.writeText(resi);
+        showToast(`Resi ${resi} disalin.`, 'success');
+      });
+
       document.querySelectorAll('[data-replace]').forEach(btn => {
         btn.addEventListener('click', () => {
           document.getElementById(btn.dataset.replace)?.click();
@@ -1370,7 +1571,7 @@
       document.querySelectorAll('[data-remove]').forEach(btn => {
         btn.addEventListener('click', () => {
           const key = btn.dataset.remove;
-          if (key === 'orders') { window.appState.orders = emptyOrders(); showToast('Berkas Daftar Pesanan dihapus.', 'info'); }
+          if (key === 'orders') { activeReturnFilter = null; window.appState.orders = emptyOrders(); showToast('Berkas Daftar Pesanan dihapus.', 'info'); }
           else if (key === 'ads') { window.appState.ads = emptyAds(); showToast('Berkas Iklan GMV Max dihapus.', 'info'); }
           else if (key === 'shop') { window.appState.shop = emptyShop(); showToast('Berkas Performa Toko dihapus.', 'info'); }
           else if (key === 'affiliate') { window.appState.affiliate = emptyAffiliate(); showToast('Berkas Ringkasan Afiliasi dihapus.', 'info'); }
