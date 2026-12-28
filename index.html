@@ -3,177 +3,141 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Laporan Penjualan & Iklan TikTok — Batik Bulansari</title>
+  <title>Batik Bulansari — Pelaporan Penjualan & Iklan TikTok</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            serif: ['Playfair Display', 'serif'],
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
           },
           colors: {
-            obsidian: { 950: '#0b0d11', 900: '#0f1115', 800: '#171a21', 700: '#1f242e' },
-            gold: { 300: '#f3e5ab', 400: '#d4af37', 500: '#b89428', 600: '#94741d' }
+            obsidian: { 950: '#0b0d10', 900: '#111318', 800: '#171a21' },
+            gold: { 300: '#e8cb6a', 400: '#d4af37', 500: '#b89223' }
           }
         }
       }
     };
   </script>
   <style>
-    body { background-color: #0f1115; color: #e5e7eb; }
-    .panel-card {
-      background-color: #171a21;
-      border: 1px solid rgba(212, 175, 55, 0.16);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-    }
-    .nav-btn.active {
-      background: linear-gradient(90deg, rgba(212, 175, 55, 0.18), rgba(212, 175, 55, 0.04));
-      border-color: rgba(212, 175, 55, 0.45);
-      color: #f3e5ab;
-    }
-    .upload-card {
-      background: linear-gradient(180deg, rgba(23, 26, 33, 0.96), rgba(15, 17, 21, 0.96));
-      border: 1px solid rgba(148, 163, 184, 0.14);
-      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-    .upload-card:hover {
-      border-color: rgba(212, 175, 55, 0.42);
-      transform: translateY(-2px);
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4);
-    }
-    .upload-card.loaded {
-      border-color: rgba(16, 185, 129, 0.42);
-      background: linear-gradient(180deg, rgba(6, 78, 59, 0.16), rgba(15, 17, 21, 0.96));
-    }
-    .drop-zone.dragover {
-      border-color: #d4af37 !important;
-      background-color: rgba(212, 175, 55, 0.12) !important;
-      transform: scale(1.01);
-    }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0f1115; }
-    ::-webkit-scrollbar-thumb { background: #2c3340; border-radius: 9999px; }
+    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: #0b0d10; color: #e2e8f0; }
+    .panel-card { background: linear-gradient(145deg, rgba(23, 26, 33, 0.96), rgba(15, 17, 22, 0.98)); border: 1px solid rgba(212, 175, 55, 0.16); }
+    .nav-btn.active { background: rgba(212, 175, 55, 0.14); color: #e8cb6a; border-color: rgba(212, 175, 55, 0.35); }
+    .upload-card { background: linear-gradient(160deg, rgba(23, 26, 33, 0.94), rgba(13, 15, 20, 0.98)); border: 1px solid rgba(148, 163, 184, 0.22); transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; }
+    .upload-card:hover { border-color: rgba(212, 175, 55, 0.45); }
+    .upload-card.loaded { border-color: rgba(52, 211, 153, 0.45); box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.12); }
+    .drop-zone.dragover { border-color: #e8cb6a !important; background: rgba(212, 175, 55, 0.09) !important; transform: scale(0.99); }
   </style>
 </head>
-<body class="min-h-screen font-sans antialiased">
+<body class="min-h-screen bg-obsidian-950 text-slate-200">
+  <div id="toastContainer" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
-  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-  <!-- LAYAR LOGIN -->
-  <div id="loginOverlay" class="fixed inset-0 z-40 bg-obsidian-950/95 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="w-full max-w-md panel-card rounded-2xl p-6 sm:p-8 border-gold-400/30 space-y-6">
-      <div class="text-center space-y-1.5">
-        <div class="w-12 h-12 mx-auto rounded-2xl bg-gold-400/15 border border-gold-400/35 text-gold-300 flex items-center justify-center text-xl">
-          <i class="fa-solid fa-lock"></i>
+  <!-- LOGIN OVERLAY -->
+  <div id="loginOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-obsidian-950/95 backdrop-blur-md p-4">
+    <div class="panel-card w-full max-w-md rounded-2xl p-7 shadow-2xl border-gold-400/30">
+      <div class="text-center mb-6">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center text-slate-950 text-2xl font-bold shadow-lg mb-3">
+          <i class="fa-solid fa-crown"></i>
         </div>
-        <h1 class="font-serif text-2xl font-bold text-gold-300 tracking-wide">Batik Bulansari</h1>
-        <p class="text-xs text-slate-400">Masuk untuk mengakses Laporan Penjualan & Iklan TikTok</p>
+        <h1 class="font-serif text-3xl font-bold text-white tracking-wide">Batik Bulansari</h1>
+        <p class="text-xs text-slate-400 mt-1">Pelaporan Penjualan & Iklan</p>
       </div>
-
       <form id="loginForm" class="space-y-4">
         <div>
-          <label for="loginUsername" class="block text-xs font-medium text-slate-300 mb-1.5">Username</label>
-          <div class="relative">
-            <i class="fa-regular fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-            <input id="loginUsername" type="text" autocomplete="username" required placeholder="Masukkan username"
-              class="w-full bg-obsidian-900 border border-slate-700/80 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold-400" />
-          </div>
+          <label for="loginUsername" class="block text-xs font-medium text-slate-300 mb-1.5">Nama Pengguna</label>
+          <input id="loginUsername" type="text" autocomplete="username" required placeholder="Masukkan nama pengguna"
+            class="w-full bg-obsidian-900 border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold-400" />
         </div>
-
         <div>
-          <label for="loginPassword" class="block text-xs font-medium text-slate-300 mb-1.5">Sandi</label>
+          <label for="loginPassword" class="block text-xs font-medium text-slate-300 mb-1.5">Kata Sandi</label>
           <div class="relative">
-            <i class="fa-solid fa-key absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-            <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Masukkan sandi"
-              class="w-full bg-obsidian-900 border border-slate-700/80 rounded-xl pl-10 pr-11 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold-400" />
-            <button type="button" id="togglePasswordBtn" aria-label="Tampilkan sandi"
-              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-gold-300 text-xs p-1">
+            <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Masukkan kata sandi"
+              class="w-full bg-obsidian-900 border border-slate-700/80 rounded-xl px-4 py-2.5 pr-11 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold-400" />
+            <button type="button" id="togglePasswordBtn" aria-label="Tampilkan kata sandi"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-gold-300 text-sm">
               <i class="fa-regular fa-eye"></i>
             </button>
           </div>
         </div>
-
         <label class="flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none">
-          <input id="rememberSessionCheckbox" type="checkbox" checked class="rounded border-slate-600 bg-obsidian-900 text-amber-500 focus:ring-0" />
-          <span>Ingat sesi di browser ini</span>
+          <input id="rememberSessionCheckbox" type="checkbox" checked class="rounded border-slate-600 bg-obsidian-900 text-gold-400 focus:ring-gold-400" />
+          <span>Ingat sesi di perangkat ini</span>
         </label>
-
-        <p id="loginErrorMsg" class="hidden text-xs text-rose-300 bg-rose-950/60 border border-rose-500/30 rounded-xl px-3.5 py-2.5">
-          Username atau sandi tidak sesuai.
+        <p id="loginErrorMsg" class="hidden text-xs text-rose-400 bg-rose-950/60 border border-rose-500/30 rounded-xl px-3 py-2">
+          Nama pengguna atau kata sandi tidak sesuai.
         </p>
-
-        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-semibold text-sm transition flex items-center justify-center gap-2">
-          <i class="fa-solid fa-right-to-bracket"></i> Masuk ke Dashboard
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-semibold text-sm transition shadow-lg">
+          Masuk ke Dashboard
         </button>
       </form>
     </div>
   </div>
 
-  <!-- APLIKASI UTAMA -->
-  <div id="appShell" class="hidden flex-col lg:flex-row min-h-screen">
-    <aside class="w-full lg:w-64 bg-obsidian-950 border-b lg:border-b-0 lg:border-r border-gold-400/15 flex-shrink-0">
-      <div class="p-5 flex items-center justify-between lg:block">
-        <div>
-          <h1 class="font-serif text-xl font-bold text-gold-300 tracking-wide">Batik Bulansari</h1>
-          <p class="text-[11px] text-slate-400 uppercase tracking-widest mt-0.5">Pelaporan Penjualan & Iklan</p>
-        </div>
-        <button type="button" id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg bg-obsidian-800 border border-slate-700 text-slate-200">
-          <i class="fa-solid fa-bars"></i>
-        </button>
+  <!-- APP SHELL -->
+  <div id="appShell" class="hidden min-h-screen flex-col lg:flex-row">
+    <!-- SIDEBAR (posisi aksi menempel tepat di bawah navigasi sesuai tangkapan layar) -->
+    <aside id="sidebarNav" class="hidden lg:flex lg:w-64 lg:flex-shrink-0 flex-col bg-obsidian-900 border-r border-slate-800/90 p-4 space-y-5">
+      <div class="px-2 pt-1">
+        <p class="font-serif text-2xl font-bold text-white leading-tight">Batik Bulansari</p>
+        <p class="text-[10px] uppercase tracking-widest text-slate-400 mt-0.5">Pelaporan Penjualan & Iklan</p>
       </div>
 
-      <nav id="sidebarNav" class="hidden lg:flex flex-col gap-1.5 px-3 pb-4">
-        <button type="button" data-tab="overview" class="nav-btn active w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-obsidian-800 transition flex items-center gap-2.5">
+      <nav class="space-y-1.5">
+        <button type="button" data-tab="overview" class="nav-btn active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-transparent text-xs font-medium text-slate-300 hover:bg-obsidian-800 transition">
           <i class="fa-solid fa-chart-column w-4 text-center text-gold-400"></i> Ringkasan Eksekutif
         </button>
-        <button type="button" data-tab="upload" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-obsidian-800 transition flex items-center gap-2.5">
-          <i class="fa-solid fa-file-excel w-4 text-center text-gold-400"></i> Unggah Berkas TikTok
+        <button type="button" data-tab="upload" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-transparent text-xs font-medium text-slate-300 hover:bg-obsidian-800 transition">
+          <i class="fa-solid fa-file-excel w-4 text-center text-emerald-400"></i> Unggah Berkas TikTok
         </button>
-        <button type="button" data-tab="products" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-obsidian-800 transition flex items-center gap-2.5">
-          <i class="fa-solid fa-tags w-4 text-center text-gold-400"></i> Harga Dasar & HPP
+        <button type="button" data-tab="products" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-transparent text-xs font-medium text-slate-300 hover:bg-obsidian-800 transition">
+          <i class="fa-solid fa-tag w-4 text-center text-gold-400"></i> Harga Dasar & HPP
         </button>
-        <button type="button" data-tab="admin" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-obsidian-800 transition flex items-center gap-2.5">
-          <i class="fa-solid fa-percent w-4 text-center text-gold-400"></i> Biaya Layanan & Pajak
+        <button type="button" data-tab="admin" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-transparent text-xs font-medium text-slate-300 hover:bg-obsidian-800 transition">
+          <i class="fa-solid fa-percent w-4 text-center text-amber-400"></i> Biaya Layanan & Pajak
         </button>
-        <button type="button" data-tab="archive" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-medium text-slate-300 hover:text-white hover:bg-obsidian-800 transition flex items-center gap-2.5">
-          <i class="fa-solid fa-cloud w-4 text-center text-gold-400"></i> Arsip Bulanan (Cloud)
+        <button type="button" data-tab="archive" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-transparent text-xs font-medium text-slate-300 hover:bg-obsidian-800 transition">
+          <i class="fa-solid fa-cloud w-4 text-center text-sky-400"></i> Arsip Bulanan (Cloud)
         </button>
-
-        <div class="pt-4 mt-4 border-t border-slate-800/80 px-1 space-y-2">
-          <button type="button" id="btnExportExcel" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-semibold text-xs transition flex items-center justify-center gap-2">
-            <i class="fa-solid fa-file-arrow-down"></i> Unduh Laporan (.xlsx)
-          </button>
-          <button type="button" id="btnResetAll" class="w-full py-2 px-3 rounded-xl bg-obsidian-800 hover:bg-rose-950/60 text-slate-300 hover:text-rose-300 border border-slate-700/70 text-xs font-medium transition flex items-center justify-center gap-2">
-            <i class="fa-solid fa-rotate-left"></i> Atur Ulang Data
-          </button>
-          <button type="button" id="btnLogout" class="w-full py-2 px-3 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 text-slate-400 hover:text-white border border-slate-800 text-xs font-medium transition flex items-center justify-center gap-2">
-            <i class="fa-solid fa-right-from-bracket"></i> Keluar
-          </button>
-        </div>
       </nav>
+
+      <div class="space-y-2.5 pt-3 border-t border-slate-800/90">
+        <button type="button" id="btnExportExcel" class="w-full py-2.5 px-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 text-xs font-semibold transition flex items-center justify-center gap-2 shadow">
+          <i class="fa-solid fa-file-arrow-down"></i> Unduh Laporan (.xlsx)
+        </button>
+        <button type="button" id="btnResetAll" class="w-full py-2.5 px-3.5 rounded-xl bg-obsidian-800/80 hover:bg-slate-700/70 border border-slate-700/80 text-slate-200 text-xs font-medium transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-rotate-left"></i> Atur Ulang Data
+        </button>
+        <button type="button" id="btnLogout" class="w-full py-2.5 px-3.5 rounded-xl bg-obsidian-800/80 hover:bg-rose-950/60 border border-slate-700/80 hover:border-rose-500/35 text-slate-200 hover:text-rose-300 text-xs font-medium transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-right-from-bracket"></i> Keluar
+        </button>
+      </div>
     </aside>
 
-    <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-x-hidden">
-      <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-        <div>
-          <h2 id="pageTitle" class="font-serif text-2xl font-bold text-white">Ringkasan Eksekutif</h2>
-          <p id="activePeriodLabel" class="text-xs text-slate-400 mt-0.5">Periode aktif: Belum ada data — unggah berkas Excel untuk memulai</p>
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1440px] w-full mx-auto">
+      <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800/80 pb-4">
+        <div class="flex items-center gap-3">
+          <button type="button" id="mobileMenuBtn" aria-label="Buka menu" class="lg:hidden p-2.5 rounded-xl bg-obsidian-800 border border-slate-700 text-gold-300">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div>
+            <h2 id="pageTitle" class="font-serif text-2xl sm:text-3xl font-bold text-white">Ringkasan Eksekutif</h2>
+            <p id="activePeriodLabel" class="text-xs text-slate-400 mt-0.5">Periode aktif: Belum ada data — unggah berkas Excel untuk memulai</p>
+          </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <span id="todayReportBadge" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-full bg-gold-400/10 text-gold-300 border border-gold-400/30">
             <i class="fa-regular fa-calendar-check text-[10px]"></i> Pelaporan Hari Ini: -
           </span>
-          <span id="dataSourceBadge" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-full bg-obsidian-800 text-slate-200 border border-slate-700">
-            <i class="fa-solid fa-calculator text-[10px] text-gold-400"></i> Mode: Skema Settlement Asli
+          <span id="dataSourceBadge" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30">
+            <i class="fa-solid fa-circle-info text-[10px]"></i> Mode: Statement Acuan (Parsial / Belum Settle Penuh)
           </span>
           <span id="cloudStatusBadge" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-full bg-obsidian-800 text-slate-300 border border-slate-700">
             <i class="fa-solid fa-circle text-[8px] text-amber-400"></i> Menghubungkan Cloud...
@@ -219,7 +183,7 @@
 
           <div class="panel-card rounded-2xl p-5">
             <div class="flex items-center justify-between text-xs text-slate-400 uppercase tracking-wider">
-              <span>Iklan GMV Max</span>
+              <span>Akumulasi Iklan Bulanan</span>
               <i class="fa-solid fa-bullhorn text-orange-400"></i>
             </div>
             <p id="kpiAds" class="text-2xl font-bold text-orange-300 mt-2">Rp 0</p>
@@ -251,15 +215,15 @@
             </div>
             <p id="kpiProfit" class="text-2xl font-bold text-emerald-300 mt-2">Rp 0</p>
             <p id="kpiProfitSub" class="text-xs text-slate-400 mt-1">Marjin: 0,00%</p>
-            <p class="text-[10px] text-slate-500 mt-1.5 leading-snug">Estimasi: GMV − (Biaya & Pajak) − Iklan − Afiliasi − HPP</p>
+            <p class="text-[10px] text-slate-500 mt-1.5 leading-snug">Akumulasi akhir: GMV − (Biaya & Pajak) − Afiliasi − HPP − Iklan Bulanan</p>
           </div>
         </div>
 
-        <!-- Rincian Realisasi Penjualan -->
+        <!-- Rincian Realisasi Penjualan & Konfirmasi Gudang -->
         <div class="panel-card rounded-2xl p-5 sm:p-6">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
             <h3 class="text-base font-serif font-semibold text-white flex items-center gap-2">
-              <i class="fa-solid fa-clipboard-list text-gold-400"></i> Rincian Realisasi Penjualan (Daftar Pesanan)
+              <i class="fa-solid fa-clipboard-list text-gold-400"></i> Rincian Realisasi Penjualan & Konfirmasi Gudang
             </h3>
             <span id="balanceCheckBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-obsidian-900 border border-slate-700 text-slate-300">
               Rekonsiliasi Resi & Unit: Menunggu data
@@ -283,23 +247,23 @@
               <p id="statCancelled" class="text-lg font-bold text-rose-300 mt-1">0</p>
               <p id="statCancelledQty" class="text-[10px] text-slate-400 mt-0.5">0 unit</p>
             </div>
-            <div id="cardFailedDelivery" role="button" tabindex="0" title="Klik untuk melihat nomor pesanan, SKU, dan resi gagal kirim"
+            <div id="cardFailedDelivery" role="button" tabindex="0" title="Klik untuk melihat nomor pesanan, jenis produk & resi gagal kirim untuk tim gudang"
               class="bg-obsidian-900 border border-orange-500/35 hover:border-orange-400 cursor-pointer rounded-xl p-3 transition">
               <div class="flex items-center justify-between gap-1">
                 <p class="text-[10px] uppercase tracking-wider text-orange-400">Gagal Kirim / Ditolak</p>
                 <i class="fa-solid fa-up-right-from-square text-[9px] text-orange-300"></i>
               </div>
               <p id="statFailedDelivery" class="text-lg font-bold text-orange-300 mt-1">0</p>
-              <p id="statFailedDeliveryQty" class="text-[10px] text-slate-400 mt-0.5">0 unit • Klik cek resi</p>
+              <p id="statFailedDeliveryQty" class="text-[10px] text-slate-400 mt-0.5">0 unit • Klik cek gudang</p>
             </div>
-            <div id="cardReturned" role="button" tabindex="0" title="Klik untuk melihat nomor pesanan, SKU, dan resi retur"
+            <div id="cardReturned" role="button" tabindex="0" title="Klik untuk melihat nomor pesanan, jenis produk & resi retur untuk tim gudang"
               class="bg-obsidian-900 border border-amber-500/35 hover:border-amber-400 cursor-pointer rounded-xl p-3 transition">
               <div class="flex items-center justify-between gap-1">
                 <p class="text-[10px] uppercase tracking-wider text-amber-400">Retur Barang</p>
                 <i class="fa-solid fa-up-right-from-square text-[9px] text-amber-300"></i>
               </div>
               <p id="statReturned" class="text-lg font-bold text-amber-300 mt-1">0</p>
-              <p id="statReturnedQty" class="text-[10px] text-slate-400 mt-0.5">0 unit • Klik cek resi</p>
+              <p id="statReturnedQty" class="text-[10px] text-slate-400 mt-0.5">0 unit • Klik cek gudang</p>
             </div>
             <div class="bg-obsidian-900 border border-purple-500/25 rounded-xl p-3">
               <p class="text-[10px] uppercase tracking-wider text-purple-400">Total Kuantitas</p>
@@ -321,11 +285,11 @@
             </div>
           </div>
 
-          <!-- Panel Daftar Pesanan & Resi Kembali ke Gudang (Per SKU & Jenis) -->
+          <!-- Panel Konfirmasi Gudang (Retur & Gagal Kirim) -->
           <div id="returnTrackingPanel" class="hidden mt-4 bg-obsidian-950/90 border border-gold-400/30 rounded-2xl p-4 space-y-3">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
               <div>
-                <h4 id="returnPanelTitle" class="text-sm font-semibold text-white">Daftar Pesanan & Resi Kembali ke Gudang</h4>
+                <h4 id="returnPanelTitle" class="text-sm font-semibold text-white">Konfirmasi Gudang: Barang Kembali</h4>
                 <p id="returnPanelMeta" class="text-[11px] text-slate-400">0 item</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
@@ -338,6 +302,7 @@
                   <option value="JANGGAN">JANGGAN</option>
                   <option value="KAIN KATUN">KAIN KATUN</option>
                   <option value="KAIN DOBBY">KAIN DOBBY</option>
+                  <option value="LAINNYA">LAINNYA</option>
                 </select>
                 <input id="returnSearchInput" type="text" placeholder="Cari Order ID / Resi / SKU..."
                   class="bg-obsidian-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-gold-400" />
@@ -440,7 +405,7 @@
             <h3 class="text-base font-serif font-semibold text-white flex items-center gap-2">
               <i class="fa-solid fa-cloud-arrow-up text-gold-400"></i> Pusat Unggah Berkas TikTok
             </h3>
-            <p class="text-xs text-slate-400">Tarik & lepas berkas Excel/CSV ke kartu yang sesuai. Jika salah pilih berkas, langsung klik <span class="text-gold-300 font-medium">Ganti Berkas</span> atau <span class="text-rose-300 font-medium">Hapus</span>.</p>
+            <p class="text-xs text-slate-400">Tarik & lepas berkas Excel/CSV ke kartu yang sesuai. Baris <span class="text-gold-300 font-medium">Total</span> pada file iklan otomatis diabaikan agar tidak dobel.</p>
           </div>
           <div class="flex-shrink-0 w-full sm:w-56">
             <div class="flex items-center justify-between text-[11px] mb-1.5">
@@ -465,7 +430,7 @@
                     <h4 class="text-sm font-semibold text-white">1. Daftar Pesanan</h4>
                     <span class="text-[10px] px-2 py-0.5 rounded-full bg-gold-400/15 text-gold-300 border border-gold-400/25 font-medium">Utama</span>
                   </div>
-                  <p class="text-[11px] text-slate-400 mt-0.5">OrderSKUList — kuantitas produk, HPP & resi</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">OrderSKUList — kuantitas, resi & klasifikasi retur gudang</p>
                 </div>
               </div>
               <span id="badgeOrders" class="text-[10px] px-2.5 py-1 rounded-full bg-obsidian-900 border border-slate-700 text-slate-400 font-medium whitespace-nowrap">Menunggu</span>
@@ -499,7 +464,7 @@
                     <h4 class="text-sm font-semibold text-white">2. Iklan GMV Max</h4>
                     <span class="text-[10px] px-2 py-0.5 rounded-full bg-gold-400/15 text-gold-300 border border-gold-400/25 font-medium">Utama</span>
                   </div>
-                  <p class="text-[11px] text-slate-400 mt-0.5">Campaign Overview — grafik harian & ROI</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">Campaign Overview — akumulasi bulanan dipotong di akhir</p>
                 </div>
               </div>
               <span id="badgeAds" class="text-[10px] px-2.5 py-1 rounded-full bg-obsidian-900 border border-slate-700 text-slate-400 font-medium whitespace-nowrap">Menunggu</span>
@@ -598,20 +563,20 @@
           <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             <div>
               <h3 class="text-base font-serif font-semibold text-white flex items-center gap-2">
-                <i class="fa-solid fa-tags text-gold-400"></i> Harga Dasar, Diskon, Voucher, Pajak 0,5%, HPP & Simulasi Marjin
+                <i class="fa-solid fa-tags text-gold-400"></i> Harga Dasar Layanan, Potongan 18,22%, HPP & Marjin Per Unit
               </h3>
-              <p class="text-[11px] text-slate-400 mt-0.5">Skema Settlement Asli: Komisi 4,72% (setelah cap 4,53%), Dinamis 8%, Growth Xtra 4%, Proses Rp 1.250, Pajak 0,5%, plus estimasi logistik rata-rata 1,187%.</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Dasar Layanan = Harga Awal − Diskon − Voucher. Dipotong 17,72% + Pajak 0,5% (18,22%), Proses Rp 1.250, HPP, lalu skenario afiliasi (iklan bulanan tidak dipotong per pcs).</p>
             </div>
             <div class="flex flex-wrap items-center gap-3 bg-obsidian-900 border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs">
-              <label class="flex items-center gap-1.5 text-emerald-300">
-                <span>Skema A (Non-Aff %):</span>
-                <input id="margin1AffPctInput" type="number" step="0.1" min="0" max="100" value="0" class="w-16 bg-obsidian-800 border border-slate-700 rounded-lg px-2 py-1 text-right text-white focus:outline-none focus:border-gold-400" />
-              </label>
               <label class="flex items-center gap-1.5 text-sky-300">
-                <span>Skema B (Aff Rata2 %):</span>
-                <input id="margin2AffPctInput" type="number" step="0.1" min="0" max="100" value="7.38" class="w-16 bg-obsidian-800 border border-slate-700 rounded-lg px-2 py-1 text-right text-white focus:outline-none focus:border-gold-400" />
+                <span>Afiliasi Non-Iklan (%):</span>
+                <input id="margin1AffPctInput" type="number" step="0.1" min="0" max="100" value="8" class="w-16 bg-obsidian-800 border border-slate-700 rounded-lg px-2 py-1 text-right text-white focus:outline-none focus:border-gold-400" />
               </label>
-              <span class="text-orange-300 font-medium">Skema C: Aff + Logistik Berat</span>
+              <label class="flex items-center gap-1.5 text-emerald-300">
+                <span>Afiliasi + Iklan (%):</span>
+                <input id="margin2AffPctInput" type="number" step="0.1" min="0" max="100" value="5" class="w-16 bg-obsidian-800 border border-slate-700 rounded-lg px-2 py-1 text-right text-white focus:outline-none focus:border-gold-400" />
+              </label>
+              <span class="text-amber-300 font-medium">Tanpa Afiliasi: 0%</span>
             </div>
           </div>
           <div class="overflow-x-auto">
@@ -625,9 +590,9 @@
                   <th class="py-3 px-2 text-right">Dasar Layanan</th>
                   <th class="py-3 px-2 text-right">Pajak 0,5%</th>
                   <th class="py-3 px-2 text-right">HPP</th>
-                  <th class="py-3 px-2 text-right">Marjin 1<br><span class="text-[9px] text-emerald-300 font-normal">Non-Afiliasi (Logistik Avg)</span></th>
-                  <th class="py-3 px-2 text-right">Marjin 2<br><span class="text-[9px] text-sky-300 font-normal">Afiliasi 7,38% (Logistik Avg)</span></th>
-                  <th class="py-3 px-2 text-right">Marjin 3<br><span class="text-[9px] text-orange-300 font-normal">Afiliasi + Logistik 2,56%</span></th>
+                  <th class="py-3 px-2 text-right">Marjin 1<br><span class="text-[9px] text-sky-300 font-normal">Afiliasi Non-Iklan (8%)</span></th>
+                  <th class="py-3 px-2 text-right">Marjin 2<br><span class="text-[9px] text-emerald-300 font-normal">Afiliasi + Iklan (5%)</span></th>
+                  <th class="py-3 px-2 text-right">Marjin 3<br><span class="text-[9px] text-amber-300 font-normal">Tanpa Afiliasi (0%)</span></th>
                   <th class="py-3 px-2 text-right">Kuantitas</th>
                 </tr>
               </thead>
@@ -643,9 +608,9 @@
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h3 class="text-base font-serif font-semibold text-white flex items-center gap-2">
-                <i class="fa-solid fa-percent text-gold-400"></i> Komponen Biaya Layanan & Pajak (Skema Settlement Asli)
+                <i class="fa-solid fa-percent text-gold-400"></i> Komponen Biaya Layanan & Pajak (Landasan 17,72% + 0,5% = 18,22%)
               </h3>
-              <p class="text-[11px] text-slate-400 mt-0.5">Komisi Platform 4,72% sudah bersih (9,25% − cap 4,53%). Logistik 1,187% adalah rata-rata 4 sampel (Rp 690–Rp 3.130).</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Statement merchant dipakai sebagai acuan parsial (belum settle penuh). Sesuaikan basis pajak bila diperlukan.</p>
             </div>
             <div class="flex items-center gap-2 text-xs">
               <label for="taxModeSelect" class="text-slate-400">Basis Pajak 0,5%:</label>
@@ -669,7 +634,7 @@
             <p class="text-xs text-slate-400 mt-0.5">Simpan laporan bulanan agar dapat diakses kembali dari perangkat lain.</p>
           </div>
           <div class="flex flex-col sm:flex-row gap-3 mb-5">
-            <input id="archivePeriodInput" type="text" placeholder="Nama periode (contoh: Desember 2026)" class="flex-1 bg-obsidian-900 border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold-400" />
+            <input id="archivePeriodInput" type="text" placeholder="Nama periode (contoh: November 2026)" class="flex-1 bg-obsidian-900 border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold-400" />
             <button type="button" id="btnSaveArchive" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-semibold text-sm transition flex items-center justify-center gap-2">
               <i class="fa-solid fa-floppy-disk"></i> Simpan ke Cloud
             </button>
@@ -718,13 +683,12 @@
     ];
 
     const DEFAULT_ADMIN = [
-      { id: 'komisi_platform', label: 'Biaya Komisi Platform (bersih setelah cap 4,53%)', value: 4.72, type: 'pct' },
-      { id: 'ongkir_logistik', label: 'Biaya Layanan Logistik (Rata-rata 4 sampel)', value: 1.187, type: 'pct' },
+      { id: 'komisi_platform', label: 'Komisi Platform', value: 4.72, type: 'pct' },
       { id: 'komisi_dinamis', label: 'Komisi Dinamis', value: 8.00, type: 'pct' },
       { id: 'growth_extra', label: 'Biaya Program Growth Xtra', value: 4.00, type: 'pct' },
-      { id: 'affiliate_pct', label: 'Referensi Afiliasi (%) — Tidak Digandakan', value: 0.00, type: 'ref_pct' },
-      { id: 'pajak', label: 'PPh Pasal 22 / Pajak Final', value: 0.50, type: 'tax' },
-      { id: 'proc_fee', label: 'Biaya Pemrosesan Pesanan', value: 1250, type: 'fixed' },
+      { id: 'ongkir_logistik', label: 'Ongkir', value: 1.00, type: 'pct' },
+      { id: 'pajak', label: 'Pajak (Penyesuaian 0,5%)', value: 0.50, type: 'tax' },
+      { id: 'proc_fee', label: 'Biaya Pemrosesan', value: 1250, type: 'fixed' },
     ];
 
     function emptyOrders() {
@@ -751,7 +715,7 @@
       return {
         periodLabel: 'Belum ada data — unggah berkas Excel untuk memulai',
         taxMode: 'gmv',
-        marginAffiliatePct: { scenario1: 0.0, scenario2: 7.38 },
+        marginAffiliatePct: { scenario1: 8.0, scenario2: 5.0 },
         chartConfig: {
           channelType: 'bar',
           type: 'combo',
@@ -827,14 +791,15 @@
     window.showToast = showToast;
 
     function classifyProduct(sku, name) {
-      const txt = `${sku || ''} ${name || ''}`.toUpperCase();
-      if (txt.includes('KAIN') && txt.includes('DOBBY')) return 'KAIN DOBBY';
-      if (txt.includes('KAIN') && txt.includes('KATUN')) return 'KAIN KATUN';
+      const txt = `${name || ''} ${sku || ''}`.toUpperCase();
       if (txt.includes('KORPRI')) return 'KORPRI';
-      if (txt.includes('BLOUSE') || txt.includes('KEBAYA')) return 'BLOUSE';
       if (txt.includes('JANGGAN')) return 'JANGGAN';
-      if (txt.includes('DOBBY')) return 'DOBBY';
-      return 'KATUN';
+      if (txt.includes('BLOUSE') || txt.includes('KEBAYA')) return 'BLOUSE';
+      if (txt.includes('KAIN') && (txt.includes('DOBBY') || txt.includes('DOBI'))) return 'KAIN DOBBY';
+      if (txt.includes('KAIN') && (txt.includes('KATUN') || txt.includes('PRIMA'))) return 'KAIN KATUN';
+      if (txt.includes('DOBBY') || txt.includes('DOBI')) return 'DOBBY';
+      if (txt.includes('KATUN') || txt.includes('PRIMA') || txt.includes('C40S')) return 'KATUN';
+      return 'LAINNYA';
     }
 
     function getProductPricing(p, taxRate) {
@@ -844,26 +809,22 @@
       return { afterDiscount, dasarAdmin, pajakPcs };
     }
 
-    // Skema Settlement Asli:
-    // Marjin 1: Non-Afiliasi (Logistik rata-rata)
-    // Marjin 2: Afiliasi Rata-rata 7,38% (Logistik rata-rata)
-    // Marjin 3: Afiliasi Rata-rata 7,38% + Logistik Berat (2,561%)
+    // Urutan marjin: Marjin 1 = Afiliasi Non-Iklan (8%), Marjin 2 = Afiliasi + Iklan (5%), Marjin 3 = Tanpa Afiliasi (0%)
     function computeProductMargins(p, s, m) {
       const { dasarAdmin, pajakPcs } = getProductPricing(p, m.taxRate);
       const hpp = Number(p.hpp) || 0;
       const pctAdmin = s.admin.filter(a => a.type === 'pct').reduce((acc, a) => acc + (Number(a.value) || 0), 0) / 100;
-      const baseCost = dasarAdmin * pctAdmin + m.procFeeUnit + pajakPcs + hpp;
+      const baseAfterDeductions = dasarAdmin - (dasarAdmin * pctAdmin + m.procFeeUnit + pajakPcs + hpp);
 
-      const aff1Rate = (Number(s.marginAffiliatePct?.scenario1) || 0) / 100;
-      const aff2Rate = (Number(s.marginAffiliatePct?.scenario2) || 0) / 100;
-      const heavyLogPct = 0.02561; // sampel logistik tertinggi (Rp 3.130 / Rp 122.200)
+      const affNonAdsRate = (Number(s.marginAffiliatePct?.scenario1) ?? 8) / 100;
+      const affAdsRate = (Number(s.marginAffiliatePct?.scenario2) ?? 5) / 100;
 
       return {
         dasarAdmin,
         pajakPcs,
-        margin1: dasarAdmin - (baseCost + dasarAdmin * aff1Rate),
-        margin2: dasarAdmin - (baseCost + dasarAdmin * aff2Rate),
-        margin3: dasarAdmin - (baseCost + dasarAdmin * aff2Rate + dasarAdmin * heavyLogPct)
+        margin1: baseAfterDeductions - dasarAdmin * affNonAdsRate,
+        margin2: baseAfterDeductions - dasarAdmin * affAdsRate,
+        margin3: baseAfterDeductions
       };
     }
 
@@ -888,7 +849,7 @@
       const totalAdminAndTax = adminPctFee + procFeeTotal + taxTotal;
       const adSpend = s.ads.totalSpend || 0;
       const affComm = s.affiliate.commission || 0;
-      const netProfit = gmv - totalAdminAndTax - adSpend - affComm - totalHppActive;
+      const netProfit = gmv - totalAdminAndTax - affComm - totalHppActive - adSpend;
       const marginPct = gmv > 0 ? (netProfit / gmv) * 100 : 0;
 
       return {
@@ -898,7 +859,6 @@
       };
     }
 
-    // Perbarui 1 baris produk & KPI tanpa merender ulang tbody (fokus kursor tetap aman)
     function updateSingleProductRow(idx) {
       const s = window.appState;
       const m = calculateMetrics();
@@ -949,6 +909,15 @@
       });
     }
 
+    function getWarehouseSummary(rows) {
+      const map = {};
+      rows.forEach(r => {
+        const key = r.jenis || 'LAINNYA';
+        map[key] = (map[key] || 0) + (Number(r.qty) || 0);
+      });
+      return Object.entries(map).sort((a, b) => b[1] - a[1]);
+    }
+
     function renderReturnPanel() {
       const panel = document.getElementById('returnTrackingPanel');
       const tbody = document.getElementById('returnPanelBody');
@@ -963,12 +932,14 @@
       panel.classList.remove('hidden');
 
       document.getElementById('returnPanelTitle').textContent = activeReturnFilter === 'failed'
-        ? 'Daftar Pesanan Gagal Kirim / Ditolak (Kembali ke Gudang)'
-        : 'Daftar Pesanan Retur Barang (Kembali ke Gudang)';
+        ? 'Konfirmasi Gudang: Gagal Kirim / Tidak Terkirim'
+        : 'Konfirmasi Gudang: Retur / Pengembalian Barang';
 
       const uniqueOrders = new Set(rows.map(r => r.orderId)).size;
       const totalUnits = rows.reduce((sum, r) => sum + (Number(r.qty) || 0), 0);
-      document.getElementById('returnPanelMeta').textContent = `${rows.length} item SKU • ${uniqueOrders} pesanan • ${fmtNum(totalUnits)} unit`;
+      const summaryPairs = getWarehouseSummary(rows).map(([k, v]) => `${k}: ${v}`).join(' • ');
+      document.getElementById('returnPanelMeta').textContent = `${uniqueOrders} pesanan • ${fmtNum(totalUnits)} unit kembali` +
+        (summaryPairs ? ` — [${summaryPairs}]` : '');
 
       tbody.innerHTML = rows.length
         ? rows.map(r => `
@@ -976,7 +947,7 @@
             <td class="py-2 px-2 whitespace-nowrap ${r.category === 'failed' ? 'text-orange-300' : 'text-amber-300'} font-medium">${r.categoryLabel}</td>
             <td class="py-2 px-2 font-mono text-white whitespace-nowrap">${r.orderId}</td>
             <td class="py-2 px-2 font-mono text-gold-300 whitespace-nowrap">${r.trackingId}</td>
-            <td class="py-2 px-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-obsidian-800 border border-slate-700 text-slate-200 text-[10px] font-semibold">${r.jenis || '-'}</span></td>
+            <td class="py-2 px-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-obsidian-800 border border-slate-700 text-slate-200 text-[10px] font-semibold">${r.jenis || 'LAINNYA'}</span></td>
             <td class="py-2 px-2 font-mono text-sky-300 whitespace-nowrap">${r.sku || '-'}</td>
             <td class="py-2 px-2 text-slate-200 max-w-[220px] truncate" title="${r.productName || ''}">${r.productName || '-'}</td>
             <td class="py-2 px-2 text-right font-semibold text-white whitespace-nowrap">${fmtNum(r.qty)}</td>
@@ -987,7 +958,7 @@
               </button>
             </td>
           </tr>`).join('')
-        : `<tr><td colspan="9" class="py-6 text-center text-slate-500">Tidak ada item SKU yang cocok dengan filter ini.</td></tr>`;
+        : `<tr><td colspan="9" class="py-6 text-center text-slate-500">Tidak ada barang retur/gagal kirim yang cocok dengan filter ini.</td></tr>`;
     }
 
     function renderCharts() {
@@ -1019,11 +990,7 @@
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-              legend: {
-                display: isDonut,
-                position: 'right',
-                labels: { color: '#cbd5e1', font: { size: 11 } }
-              },
+              legend: { display: isDonut, position: 'right', labels: { color: '#cbd5e1', font: { size: 11 } } },
               tooltip: {
                 callbacks: {
                   label: (ctx) => {
@@ -1037,10 +1004,7 @@
             },
             scales: isDonut ? {} : {
               x: { ticks: { color: '#cbd5e1', font: { size: 11 } }, grid: { display: false } },
-              y: {
-                ticks: { color: '#94a3b8', callback: (v) => 'Rp ' + (v / 1e6).toFixed(0) + 'Jt' },
-                grid: { color: 'rgba(148,163,184,0.12)' }
-              }
+              y: { ticks: { color: '#94a3b8', callback: (v) => 'Rp ' + (v / 1e6).toFixed(0) + 'Jt' }, grid: { color: 'rgba(148,163,184,0.12)' } }
             }
           }
         });
@@ -1107,9 +1071,7 @@
       const todayLabel = getTodayReportLabel();
       setTxt('todayReportDateText', todayLabel);
       const todayBadge = document.getElementById('todayReportBadge');
-      if (todayBadge) {
-        todayBadge.innerHTML = `<i class="fa-regular fa-calendar-check text-[10px]"></i> Pelaporan Hari Ini: ${todayLabel}`;
-      }
+      if (todayBadge) todayBadge.innerHTML = `<i class="fa-regular fa-calendar-check text-[10px]"></i> Pelaporan Hari Ini: ${todayLabel}`;
       setTxt('todayReportStatusText', s.orders.fileName
         ? `Data pesanan dimuat (${s.orders.fileName})`
         : (s.shop.fileName ? `Data performa toko dimuat (${s.shop.fileName})` : 'Belum ada berkas diunggah hari ini'));
@@ -1140,9 +1102,9 @@
       setTxt('statCancelled', fmtNum(s.orders.cancelledBuyer));
       setTxt('statCancelledQty', `${fmtNum(s.orders.cancelledBuyerQty)} unit`);
       setTxt('statFailedDelivery', fmtNum(s.orders.failedDelivery));
-      setTxt('statFailedDeliveryQty', `${fmtNum(s.orders.failedDeliveryQty)} unit • Klik cek resi`);
+      setTxt('statFailedDeliveryQty', `${fmtNum(s.orders.failedDeliveryQty)} unit • Klik cek gudang`);
       setTxt('statReturned', fmtNum(s.orders.returned));
-      setTxt('statReturnedQty', `${fmtNum(s.orders.returnedQty)} unit • Klik cek resi`);
+      setTxt('statReturnedQty', `${fmtNum(s.orders.returnedQty)} unit • Klik cek gudang`);
 
       const totalDeductionQty = (s.orders.cancelledBuyerQty || 0) + (s.orders.failedDeliveryQty || 0) + (s.orders.returnedQty || 0);
       const realNetPcs = Math.max(0, (s.orders.totalQty || 0) - totalDeductionQty);
@@ -1161,10 +1123,10 @@
       }
 
       const uploadSlots = [
-        { key: 'orders', cardId: 'cardUploadOrders', badgeId: 'badgeOrders', ctaId: 'ctaOrders', statusId: 'statusFileOrders', actionsId: 'actionsOrders', name: s.orders.fileName },
-        { key: 'ads', cardId: 'cardUploadAds', badgeId: 'badgeAds', ctaId: 'ctaAds', statusId: 'statusFileAds', actionsId: 'actionsAds', name: s.ads.fileName },
-        { key: 'shop', cardId: 'cardUploadShop', badgeId: 'badgeShop', ctaId: 'ctaShop', statusId: 'statusFileShop', actionsId: 'actionsShop', name: s.shop.fileName },
-        { key: 'affiliate', cardId: 'cardUploadAffiliate', badgeId: 'badgeAffiliate', ctaId: 'ctaAffiliate', statusId: 'statusFileAffiliate', actionsId: 'actionsAffiliate', name: s.affiliate.fileName }
+        { cardId: 'cardUploadOrders', badgeId: 'badgeOrders', ctaId: 'ctaOrders', statusId: 'statusFileOrders', actionsId: 'actionsOrders', name: s.orders.fileName },
+        { cardId: 'cardUploadAds', badgeId: 'badgeAds', ctaId: 'ctaAds', statusId: 'statusFileAds', actionsId: 'actionsAds', name: s.ads.fileName },
+        { cardId: 'cardUploadShop', badgeId: 'badgeShop', ctaId: 'ctaShop', statusId: 'statusFileShop', actionsId: 'actionsShop', name: s.shop.fileName },
+        { cardId: 'cardUploadAffiliate', badgeId: 'badgeAffiliate', ctaId: 'ctaAffiliate', statusId: 'statusFileAffiliate', actionsId: 'actionsAffiliate', name: s.affiliate.fileName }
       ];
       let loadedCount = 0;
       uploadSlots.forEach(slot => {
@@ -1186,9 +1148,7 @@
         if (cta) cta.textContent = isLoaded ? 'Berkas aktif — klik untuk mengganti' : 'Klik untuk memilih atau tarik berkas .xlsx';
         if (statusEl) {
           statusEl.textContent = isLoaded ? slot.name : 'Belum ada berkas dipilih';
-          statusEl.className = isLoaded
-            ? 'text-[11px] text-emerald-300 font-medium mt-1 break-all'
-            : 'text-[11px] text-slate-500 mt-1 break-all';
+          statusEl.className = isLoaded ? 'text-[11px] text-emerald-300 font-medium mt-1 break-all' : 'text-[11px] text-slate-500 mt-1 break-all';
         }
         if (actions) {
           actions.classList.toggle('hidden', !isLoaded);
@@ -1199,6 +1159,11 @@
       setTxt('uploadProgressText', `${loadedCount} / ${uploadSlots.length} terunggah`);
       const progBar = document.getElementById('uploadProgressBar');
       if (progBar) progBar.style.width = `${(loadedCount / uploadSlots.length) * 100}%`;
+
+      const m1Input = document.getElementById('margin1AffPctInput');
+      const m2Input = document.getElementById('margin2AffPctInput');
+      if (m1Input) m1Input.value = s.marginAffiliatePct?.scenario1 ?? 8;
+      if (m2Input) m2Input.value = s.marginAffiliatePct?.scenario2 ?? 5;
 
       const tbody = document.getElementById('productsTableBody');
       if (tbody) {
@@ -1343,7 +1308,8 @@
         const row = matrix[i];
         if (!row || !row.some(c => String(c ?? '').trim() !== '')) continue;
         const dateStr = String(row[dateIdx] ?? '').trim();
-        if (!dateStr || dateStr === '-' || /^(total|ringkasan|summary|rata)/i.test(dateStr)) continue;
+        const isTotalRow = !dateStr || dateStr === '-' || /^(total|ringkasan|summary|rata|jumlah)/i.test(dateStr);
+        if (isTotalRow) continue;
         const dateKey = normalizeDateKey(row[dateIdx]);
         const spend = spendIdx >= 0 ? parseNumber(row[spendIdx]) : 0;
         const orders = ordersIdx >= 0 ? parseNumber(row[ordersIdx]) : 0;
@@ -1446,10 +1412,10 @@
         [`Tanggal Pelaporan: ${getTodayReportLabel()} | Periode Data: ${s.periodLabel}`, '', ''],
         ['Komponen', 'Nilai', 'Keterangan'],
         ['Pendapatan Bruto (GMV)', m.gmv, 'Performa Toko'],
-        ['Estimasi Biaya & Pajak', m.totalAdminAndTax, 'Skema Settlement Asli'],
-        ['Iklan GMV Max', m.adSpend, `Tampilan grafik: ${rangeNote}`],
+        ['Estimasi Biaya & Pajak', m.totalAdminAndTax, '17,72% + Pajak 0,5% + Proses'],
         ['Komisi Afiliasi', m.affComm, `GMV Kreator: ${fmtRp(s.affiliate.gmv)}`],
         ['HPP Aktif', m.totalHppActive, `${s.orders.activeOrders} pesanan aktif`],
+        ['Akumulasi Iklan Bulanan', m.adSpend, `Dipotong di akhir (${rangeNote})`],
         ['Estimasi Laba Bersih', m.netProfit, `Marjin: ${fmtCommaDecimal(m.marginPct, 2)}%`]
       ]);
       XLSX.utils.book_append_sheet(wb, wsSummary, 'RINGKASAN');
@@ -1467,7 +1433,7 @@
           ['Status', 'Nomor Pesanan', 'Nomor Resi', 'Jenis', 'SKU', 'Nama Produk', 'Unit', 'Keterangan'],
           ...retRows.map(r => [r.categoryLabel, r.orderId, r.trackingId, r.jenis, r.sku, r.productName, r.qty, r.reason])
         ]);
-        XLSX.utils.book_append_sheet(wb, wsRet, 'RETUR_GAGAL_KIRIM');
+        XLSX.utils.book_append_sheet(wb, wsRet, 'KONFIRMASI_GUDANG');
       }
 
       XLSX.writeFile(wb, `Laporan_Batik_Bulansari_${new Date().toISOString().slice(0, 10)}.xlsx`);
@@ -1537,7 +1503,7 @@
       const tabTitles = {
         overview: 'Ringkasan Eksekutif',
         upload: 'Unggah Berkas TikTok (.xlsx)',
-        products: 'Harga Dasar, HPP & Skenario Marjin',
+        products: 'Harga Dasar, HPP & Marjin Per Unit',
         admin: 'Biaya Layanan & Pajak',
         archive: 'Arsip Bulanan (Cloud)'
       };
