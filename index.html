@@ -6,7 +6,6 @@
   <title>Laporan Penjualan & Iklan TikTok — Batik Bulansari</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -174,7 +173,7 @@
             <i class="fa-regular fa-calendar-check text-[10px]"></i> Pelaporan Hari Ini: -
           </span>
           <span id="dataSourceBadge" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-full bg-obsidian-800 text-slate-200 border border-slate-700">
-            <i class="fa-solid fa-calculator text-[10px] text-gold-400"></i> Mode: Simulasi / Estimasi
+            <i class="fa-solid fa-calculator text-[10px] text-gold-400"></i> Mode: Skema Settlement Asli
           </span>
           <span id="cloudStatusBadge" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-full bg-obsidian-800 text-slate-300 border border-slate-700">
             <i class="fa-solid fa-circle text-[8px] text-amber-400"></i> Menghubungkan Cloud...
@@ -284,7 +283,7 @@
               <p id="statCancelled" class="text-lg font-bold text-rose-300 mt-1">0</p>
               <p id="statCancelledQty" class="text-[10px] text-slate-400 mt-0.5">0 unit</p>
             </div>
-            <div id="cardFailedDelivery" role="button" tabindex="0" title="Klik untuk melihat nomor pesanan dan resi gagal kirim"
+            <div id="cardFailedDelivery" role="button" tabindex="0" title="Klik untuk melihat nomor pesanan, SKU, dan resi gagal kirim"
               class="bg-obsidian-900 border border-orange-500/35 hover:border-orange-400 cursor-pointer rounded-xl p-3 transition">
               <div class="flex items-center justify-between gap-1">
                 <p class="text-[10px] uppercase tracking-wider text-orange-400">Gagal Kirim / Ditolak</p>
@@ -293,7 +292,7 @@
               <p id="statFailedDelivery" class="text-lg font-bold text-orange-300 mt-1">0</p>
               <p id="statFailedDeliveryQty" class="text-[10px] text-slate-400 mt-0.5">0 unit • Klik cek resi</p>
             </div>
-            <div id="cardReturned" role="button" tabindex="0" title="Klik untuk melihat nomor pesanan dan resi retur"
+            <div id="cardReturned" role="button" tabindex="0" title="Klik untuk melihat nomor pesanan, SKU, dan resi retur"
               class="bg-obsidian-900 border border-amber-500/35 hover:border-amber-400 cursor-pointer rounded-xl p-3 transition">
               <div class="flex items-center justify-between gap-1">
                 <p class="text-[10px] uppercase tracking-wider text-amber-400">Retur Barang</p>
@@ -322,14 +321,24 @@
             </div>
           </div>
 
-          <!-- Panel Daftar Pesanan & Resi Kembali ke Gudang -->
+          <!-- Panel Daftar Pesanan & Resi Kembali ke Gudang (Per SKU & Jenis) -->
           <div id="returnTrackingPanel" class="hidden mt-4 bg-obsidian-950/90 border border-gold-400/30 rounded-2xl p-4 space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
               <div>
                 <h4 id="returnPanelTitle" class="text-sm font-semibold text-white">Daftar Pesanan & Resi Kembali ke Gudang</h4>
-                <p id="returnPanelMeta" class="text-[11px] text-slate-400">0 pesanan</p>
+                <p id="returnPanelMeta" class="text-[11px] text-slate-400">0 item</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
+                <select id="returnCategorySelect" class="bg-obsidian-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-gold-400">
+                  <option value="ALL">Semua Jenis Produk</option>
+                  <option value="KATUN">KATUN</option>
+                  <option value="DOBBY">DOBBY</option>
+                  <option value="KORPRI">KORPRI</option>
+                  <option value="BLOUSE">BLOUSE</option>
+                  <option value="JANGGAN">JANGGAN</option>
+                  <option value="KAIN KATUN">KAIN KATUN</option>
+                  <option value="KAIN DOBBY">KAIN DOBBY</option>
+                </select>
                 <input id="returnSearchInput" type="text" placeholder="Cari Order ID / Resi / SKU..."
                   class="bg-obsidian-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-gold-400" />
                 <button type="button" id="btnCopyAllResi" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-slate-700 text-gold-300 text-xs font-medium transition">
@@ -344,13 +353,15 @@
               </div>
             </div>
             <div class="overflow-x-auto max-h-80">
-              <table class="w-full text-xs text-left min-w-[740px]">
+              <table class="w-full text-xs text-left min-w-[820px]">
                 <thead class="text-[10px] uppercase text-slate-400 border-b border-slate-800 sticky top-0 bg-obsidian-950">
                   <tr>
-                    <th class="py-2 px-2">Jenis</th>
+                    <th class="py-2 px-2">Status</th>
                     <th class="py-2 px-2">Nomor Pesanan</th>
                     <th class="py-2 px-2">Nomor Resi</th>
-                    <th class="py-2 px-2">Produk / SKU</th>
+                    <th class="py-2 px-2">Jenis</th>
+                    <th class="py-2 px-2">SKU</th>
+                    <th class="py-2 px-2">Nama Produk</th>
                     <th class="py-2 px-2 text-right">Unit</th>
                     <th class="py-2 px-2">Keterangan</th>
                     <th class="py-2 px-2 text-right">Aksi</th>
@@ -589,22 +600,22 @@
               <h3 class="text-base font-serif font-semibold text-white flex items-center gap-2">
                 <i class="fa-solid fa-tags text-gold-400"></i> Harga Dasar, Diskon, Voucher, Pajak 0,5%, HPP & Simulasi Marjin
               </h3>
-              <p class="text-[11px] text-slate-400 mt-0.5">Dasar Layanan = Harga Awal − Diskon − Voucher (default voucher 0 agar tidak terpotong ganda).</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Skema Settlement Asli: Komisi 4,72% (setelah cap 4,53%), Dinamis 8%, Growth Xtra 4%, Proses Rp 1.250, Pajak 0,5%, plus estimasi logistik rata-rata 1,187%.</p>
             </div>
             <div class="flex flex-wrap items-center gap-3 bg-obsidian-900 border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs">
+              <label class="flex items-center gap-1.5 text-emerald-300">
+                <span>Skema A (Non-Aff %):</span>
+                <input id="margin1AffPctInput" type="number" step="0.1" min="0" max="100" value="0" class="w-16 bg-obsidian-800 border border-slate-700 rounded-lg px-2 py-1 text-right text-white focus:outline-none focus:border-gold-400" />
+              </label>
               <label class="flex items-center gap-1.5 text-sky-300">
-                <span>Afiliasi Marjin 1 (%):</span>
-                <input id="margin1AffPctInput" type="number" step="0.1" min="0" max="100" value="8" class="w-16 bg-obsidian-800 border border-slate-700 rounded-lg px-2 py-1 text-right text-white focus:outline-none focus:border-gold-400" />
+                <span>Skema B (Aff Rata2 %):</span>
+                <input id="margin2AffPctInput" type="number" step="0.1" min="0" max="100" value="7.38" class="w-16 bg-obsidian-800 border border-slate-700 rounded-lg px-2 py-1 text-right text-white focus:outline-none focus:border-gold-400" />
               </label>
-              <label class="flex items-center gap-1.5 text-orange-300">
-                <span>Afiliasi Marjin 2 (%):</span>
-                <input id="margin2AffPctInput" type="number" step="0.1" min="0" max="100" value="5" class="w-16 bg-obsidian-800 border border-slate-700 rounded-lg px-2 py-1 text-right text-white focus:outline-none focus:border-gold-400" />
-              </label>
-              <span class="text-emerald-300 font-medium">Marjin 3: 0% (Akun Pribadi)</span>
+              <span class="text-orange-300 font-medium">Skema C: Aff + Logistik Berat</span>
             </div>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left min-w-[1160px]">
+            <table class="w-full text-sm text-left min-w-[1180px]">
               <thead>
                 <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-700/80">
                   <th class="py-3 px-2">Jenis Produk</th>
@@ -614,9 +625,9 @@
                   <th class="py-3 px-2 text-right">Dasar Layanan</th>
                   <th class="py-3 px-2 text-right">Pajak 0,5%</th>
                   <th class="py-3 px-2 text-right">HPP</th>
-                  <th class="py-3 px-2 text-right">Marjin 1<br><span class="text-[9px] text-sky-300 font-normal">Afiliasi 8,0% (Non-Iklan)</span></th>
-                  <th class="py-3 px-2 text-right">Marjin 2<br><span class="text-[9px] text-orange-300 font-normal">Afiliasi 5,0% + Iklan</span></th>
-                  <th class="py-3 px-2 text-right">Marjin 3<br><span class="text-[9px] text-emerald-300 font-normal">Akun Pribadi (0%)</span></th>
+                  <th class="py-3 px-2 text-right">Marjin 1<br><span class="text-[9px] text-emerald-300 font-normal">Non-Afiliasi (Logistik Avg)</span></th>
+                  <th class="py-3 px-2 text-right">Marjin 2<br><span class="text-[9px] text-sky-300 font-normal">Afiliasi 7,38% (Logistik Avg)</span></th>
+                  <th class="py-3 px-2 text-right">Marjin 3<br><span class="text-[9px] text-orange-300 font-normal">Afiliasi + Logistik 2,56%</span></th>
                   <th class="py-3 px-2 text-right">Kuantitas</th>
                 </tr>
               </thead>
@@ -632,9 +643,9 @@
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h3 class="text-base font-serif font-semibold text-white flex items-center gap-2">
-                <i class="fa-solid fa-percent text-gold-400"></i> Komponen Biaya Layanan & Pajak (Simulasi)
+                <i class="fa-solid fa-percent text-gold-400"></i> Komponen Biaya Layanan & Pajak (Skema Settlement Asli)
               </h3>
-              <p class="text-[11px] text-slate-400 mt-0.5">Dipakai untuk menghitung estimasi potongan pada Ringkasan Eksekutif dan simulasi marjin per SKU.</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Komisi Platform 4,72% sudah bersih (9,25% − cap 4,53%). Logistik 1,187% adalah rata-rata 4 sampel (Rp 690–Rp 3.130).</p>
             </div>
             <div class="flex items-center gap-2 text-xs">
               <label for="taxModeSelect" class="text-slate-400">Basis Pajak 0,5%:</label>
@@ -658,7 +669,7 @@
             <p class="text-xs text-slate-400 mt-0.5">Simpan laporan bulanan agar dapat diakses kembali dari perangkat lain.</p>
           </div>
           <div class="flex flex-col sm:flex-row gap-3 mb-5">
-            <input id="archivePeriodInput" type="text" placeholder="Nama periode (contoh: November 2026)" class="flex-1 bg-obsidian-900 border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold-400" />
+            <input id="archivePeriodInput" type="text" placeholder="Nama periode (contoh: Desember 2026)" class="flex-1 bg-obsidian-900 border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold-400" />
             <button type="button" id="btnSaveArchive" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-semibold text-sm transition flex items-center justify-center gap-2">
               <i class="fa-solid fa-floppy-disk"></i> Simpan ke Cloud
             </button>
@@ -707,8 +718,8 @@
     ];
 
     const DEFAULT_ADMIN = [
-      { id: 'komisi_platform', label: 'Biaya Komisi Platform', value: 4.72, type: 'pct' },
-      { id: 'ongkir_logistik', label: 'Biaya Layanan Logistik (Estimasi %)', value: 0.824, type: 'pct' },
+      { id: 'komisi_platform', label: 'Biaya Komisi Platform (bersih setelah cap 4,53%)', value: 4.72, type: 'pct' },
+      { id: 'ongkir_logistik', label: 'Biaya Layanan Logistik (Rata-rata 4 sampel)', value: 1.187, type: 'pct' },
       { id: 'komisi_dinamis', label: 'Komisi Dinamis', value: 8.00, type: 'pct' },
       { id: 'growth_extra', label: 'Biaya Program Growth Xtra', value: 4.00, type: 'pct' },
       { id: 'affiliate_pct', label: 'Referensi Afiliasi (%) — Tidak Digandakan', value: 0.00, type: 'ref_pct' },
@@ -740,7 +751,7 @@
       return {
         periodLabel: 'Belum ada data — unggah berkas Excel untuk memulai',
         taxMode: 'gmv',
-        marginAffiliatePct: { scenario1: 8.0, scenario2: 5.0 },
+        marginAffiliatePct: { scenario1: 0.0, scenario2: 7.38 },
         chartConfig: {
           channelType: 'bar',
           type: 'combo',
@@ -759,7 +770,7 @@
     window.appState = createEmptyState();
     let channelChartInstance = null;
     let adsChartInstance = null;
-    let activeReturnFilter = null; // 'failed' | 'returned' | null
+    let activeReturnFilter = null;
 
     function fmtRp(num) { return 'Rp ' + Math.round(Number(num) || 0).toLocaleString('id-ID'); }
     function fmtNum(num) { return (Number(num) || 0).toLocaleString('id-ID'); }
@@ -833,19 +844,26 @@
       return { afterDiscount, dasarAdmin, pajakPcs };
     }
 
+    // Skema Settlement Asli:
+    // Marjin 1: Non-Afiliasi (Logistik rata-rata)
+    // Marjin 2: Afiliasi Rata-rata 7,38% (Logistik rata-rata)
+    // Marjin 3: Afiliasi Rata-rata 7,38% + Logistik Berat (2,561%)
     function computeProductMargins(p, s, m) {
       const { dasarAdmin, pajakPcs } = getProductPricing(p, m.taxRate);
       const hpp = Number(p.hpp) || 0;
-      const basePctNoAff = s.admin.filter(a => a.type === 'pct').reduce((acc, a) => acc + (Number(a.value) || 0), 0) / 100;
-      const adsPerPcs = (s.orders.activeOrders || 0) > 0 ? (s.ads.totalSpend || 0) / s.orders.activeOrders : 0;
-      const baseCost = dasarAdmin * basePctNoAff + m.procFeeUnit + pajakPcs + hpp;
+      const pctAdmin = s.admin.filter(a => a.type === 'pct').reduce((acc, a) => acc + (Number(a.value) || 0), 0) / 100;
+      const baseCost = dasarAdmin * pctAdmin + m.procFeeUnit + pajakPcs + hpp;
+
       const aff1Rate = (Number(s.marginAffiliatePct?.scenario1) || 0) / 100;
       const aff2Rate = (Number(s.marginAffiliatePct?.scenario2) || 0) / 100;
+      const heavyLogPct = 0.02561; // sampel logistik tertinggi (Rp 3.130 / Rp 122.200)
+
       return {
-        dasarAdmin, pajakPcs,
+        dasarAdmin,
+        pajakPcs,
         margin1: dasarAdmin - (baseCost + dasarAdmin * aff1Rate),
-        margin2: dasarAdmin - (baseCost + dasarAdmin * aff2Rate + adsPerPcs),
-        margin3: dasarAdmin - baseCost
+        margin2: dasarAdmin - (baseCost + dasarAdmin * aff2Rate),
+        margin3: dasarAdmin - (baseCost + dasarAdmin * aff2Rate + dasarAdmin * heavyLogPct)
       };
     }
 
@@ -880,6 +898,37 @@
       };
     }
 
+    // Perbarui 1 baris produk & KPI tanpa merender ulang tbody (fokus kursor tetap aman)
+    function updateSingleProductRow(idx) {
+      const s = window.appState;
+      const m = calculateMetrics();
+      const p = s.products[idx];
+      const row = document.querySelector(`tr[data-prod-row="${idx}"]`);
+      if (!row || !p) return;
+
+      const { dasarAdmin, pajakPcs, margin1, margin2, margin3 } = computeProductMargins(p, s, m);
+      const cls = (v) => (v >= 0 ? 'text-emerald-300' : 'text-rose-300');
+
+      const dasarEl = row.querySelector('[data-cell="dasar"]');
+      const pajakEl = row.querySelector('[data-cell="pajak"]');
+      if (dasarEl) dasarEl.textContent = fmtRp(dasarAdmin);
+      if (pajakEl) pajakEl.textContent = fmtRp(pajakPcs);
+
+      const m1El = row.querySelector('[data-cell="m1"]');
+      const m2El = row.querySelector('[data-cell="m2"]');
+      const m3El = row.querySelector('[data-cell="m3"]');
+      if (m1El) { m1El.textContent = fmtRp(margin1); m1El.className = `py-2.5 px-2 text-right font-semibold ${cls(margin1)}`; }
+      if (m2El) { m2El.textContent = fmtRp(margin2); m2El.className = `py-2.5 px-2 text-right font-semibold ${cls(margin2)}`; }
+      if (m3El) { m3El.textContent = fmtRp(margin3); m3El.className = `py-2.5 px-2 text-right font-semibold ${cls(margin3)}`; }
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('kpiAdmin', fmtRp(m.totalAdminAndTax));
+      setTxt('kpiAdminSub', `Layanan ${fmtRp(m.adminPctFee)} | Pajak ${fmtRp(m.taxTotal)} | Proses ${fmtRp(m.procFeeTotal)}`);
+      setTxt('kpiHpp', fmtRp(m.totalHppActive));
+      setTxt('kpiProfit', fmtRp(m.netProfit));
+      setTxt('kpiProfitSub', `Marjin: ${fmtCommaDecimal(m.marginPct, 2)}%`);
+    }
+
     function getFilteredDailyAds() {
       const s = window.appState;
       const allDaily = s.ads.daily || [];
@@ -891,10 +940,12 @@
     function getFilteredReturnDetails() {
       if (!activeReturnFilter) return [];
       const q = (document.getElementById('returnSearchInput')?.value || '').trim().toLowerCase();
+      const cat = document.getElementById('returnCategorySelect')?.value || 'ALL';
       return (window.appState.orders.returnDetails || []).filter(r => {
         if (r.category !== activeReturnFilter) return false;
+        if (cat !== 'ALL' && r.jenis !== cat) return false;
         if (!q) return true;
-        return `${r.orderId} ${r.trackingId} ${r.items} ${r.reason}`.toLowerCase().includes(q);
+        return `${r.orderId} ${r.trackingId} ${r.jenis} ${r.sku} ${r.productName} ${r.reason}`.toLowerCase().includes(q);
       });
     }
 
@@ -915,8 +966,9 @@
         ? 'Daftar Pesanan Gagal Kirim / Ditolak (Kembali ke Gudang)'
         : 'Daftar Pesanan Retur Barang (Kembali ke Gudang)';
 
+      const uniqueOrders = new Set(rows.map(r => r.orderId)).size;
       const totalUnits = rows.reduce((sum, r) => sum + (Number(r.qty) || 0), 0);
-      document.getElementById('returnPanelMeta').textContent = `${rows.length} pesanan • ${fmtNum(totalUnits)} unit`;
+      document.getElementById('returnPanelMeta').textContent = `${rows.length} item SKU • ${uniqueOrders} pesanan • ${fmtNum(totalUnits)} unit`;
 
       tbody.innerHTML = rows.length
         ? rows.map(r => `
@@ -924,16 +976,18 @@
             <td class="py-2 px-2 whitespace-nowrap ${r.category === 'failed' ? 'text-orange-300' : 'text-amber-300'} font-medium">${r.categoryLabel}</td>
             <td class="py-2 px-2 font-mono text-white whitespace-nowrap">${r.orderId}</td>
             <td class="py-2 px-2 font-mono text-gold-300 whitespace-nowrap">${r.trackingId}</td>
-            <td class="py-2 px-2 text-slate-200">${r.items}</td>
+            <td class="py-2 px-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-obsidian-800 border border-slate-700 text-slate-200 text-[10px] font-semibold">${r.jenis || '-'}</span></td>
+            <td class="py-2 px-2 font-mono text-sky-300 whitespace-nowrap">${r.sku || '-'}</td>
+            <td class="py-2 px-2 text-slate-200 max-w-[220px] truncate" title="${r.productName || ''}">${r.productName || '-'}</td>
             <td class="py-2 px-2 text-right font-semibold text-white whitespace-nowrap">${fmtNum(r.qty)}</td>
-            <td class="py-2 px-2 text-slate-400 max-w-xs truncate" title="${r.reason}">${r.reason}</td>
+            <td class="py-2 px-2 text-slate-400 max-w-[180px] truncate" title="${r.reason || ''}">${r.reason || '-'}</td>
             <td class="py-2 px-2 text-right whitespace-nowrap">
               <button type="button" data-copy-resi="${r.trackingId}" class="px-2.5 py-1 rounded bg-obsidian-800 hover:bg-slate-700 text-gold-300 text-[11px] transition">
                 Salin Resi
               </button>
             </td>
           </tr>`).join('')
-        : `<tr><td colspan="7" class="py-6 text-center text-slate-500">Tidak ada pesanan yang cocok dengan filter ini.</td></tr>`;
+        : `<tr><td colspan="9" class="py-6 text-center text-slate-500">Tidak ada item SKU yang cocok dengan filter ini.</td></tr>`;
     }
 
     function renderCharts() {
@@ -1129,9 +1183,7 @@
             ? 'text-[10px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-semibold whitespace-nowrap'
             : 'text-[10px] px-2.5 py-1 rounded-full bg-obsidian-900 border border-slate-700 text-slate-400 font-medium whitespace-nowrap';
         }
-        if (cta) {
-          cta.textContent = isLoaded ? 'Berkas aktif — klik untuk mengganti' : 'Klik untuk memilih atau tarik berkas .xlsx';
-        }
+        if (cta) cta.textContent = isLoaded ? 'Berkas aktif — klik untuk mengganti' : 'Klik untuk memilih atau tarik berkas .xlsx';
         if (statusEl) {
           statusEl.textContent = isLoaded ? slot.name : 'Belum ada berkas dipilih';
           statusEl.className = isLoaded
@@ -1155,17 +1207,17 @@
           const { dasarAdmin, pajakPcs, margin1, margin2, margin3 } = computeProductMargins(p, s, m);
           const qty = s.orders.qtyByProduct[p.key] || 0;
           return `
-            <tr class="hover:bg-obsidian-800/50 transition">
+            <tr data-prod-row="${idx}" class="hover:bg-obsidian-800/50 transition">
               <td class="py-2.5 px-2 font-medium text-white">${p.name}</td>
               <td class="py-2.5 px-2 text-right"><input type="number" data-prod-idx="${idx}" data-field="hargaAwal" value="${p.hargaAwal}" class="w-24 bg-obsidian-900 border border-slate-700 rounded-lg px-2 py-1 text-right text-xs text-white" /></td>
               <td class="py-2.5 px-2 text-right"><input type="number" step="0.1" data-prod-idx="${idx}" data-field="diskonPct" value="${p.diskonPct}" class="w-16 bg-obsidian-900 border border-slate-700 rounded-lg px-2 py-1 text-right text-xs text-white" /></td>
               <td class="py-2.5 px-2 text-right"><input type="number" step="500" data-prod-idx="${idx}" data-field="voucherRp" value="${p.voucherRp ?? 0}" class="w-20 bg-obsidian-900 border border-slate-700 rounded-lg px-2 py-1 text-right text-xs text-white" /></td>
-              <td class="py-2.5 px-2 text-right text-slate-200 font-medium">${fmtRp(dasarAdmin)}</td>
-              <td class="py-2.5 px-2 text-right text-amber-300">${fmtRp(pajakPcs)}</td>
+              <td data-cell="dasar" class="py-2.5 px-2 text-right text-slate-200 font-medium">${fmtRp(dasarAdmin)}</td>
+              <td data-cell="pajak" class="py-2.5 px-2 text-right text-amber-300">${fmtRp(pajakPcs)}</td>
               <td class="py-2.5 px-2 text-right"><input type="number" data-prod-idx="${idx}" data-field="hpp" value="${p.hpp}" class="w-24 bg-obsidian-900 border border-slate-700 rounded-lg px-2 py-1 text-right text-xs text-white" /></td>
-              <td class="py-2.5 px-2 text-right font-semibold ${cls(margin1)}">${fmtRp(margin1)}</td>
-              <td class="py-2.5 px-2 text-right font-semibold ${cls(margin2)}">${fmtRp(margin2)}</td>
-              <td class="py-2.5 px-2 text-right font-semibold ${cls(margin3)}">${fmtRp(margin3)}</td>
+              <td data-cell="m1" class="py-2.5 px-2 text-right font-semibold ${cls(margin1)}">${fmtRp(margin1)}</td>
+              <td data-cell="m2" class="py-2.5 px-2 text-right font-semibold ${cls(margin2)}">${fmtRp(margin2)}</td>
+              <td data-cell="m3" class="py-2.5 px-2 text-right font-semibold ${cls(margin3)}">${fmtRp(margin3)}</td>
               <td class="py-2.5 px-2 text-right text-gold-300 font-semibold">${fmtNum(qty)}</td>
             </tr>`;
         }).join('');
@@ -1192,22 +1244,22 @@
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
       if (!rows.length) throw new Error('Berkas pesanan kosong.');
       const orderMap = new Map(), resiSet = new Set(), qtyByProduct = {};
+      const returnDetails = [];
       let totalQty = 0;
 
       rows.forEach(r => {
-        const oid = String(r['Order ID'] || '').trim();
+        const oid = String(r['Order ID'] || r['Nomor Pesanan'] || '').trim();
         if (!oid || oid.toLowerCase().includes('unique order id')) return;
-        const status = String(r['Order Status'] || '').trim();
-        const substatus = String(r['Order Substatus'] || '').trim();
-        const cancelType = String(r['Cancelation/Return Type'] || '').trim();
-        const cancelReason = String(r['Cancel Reason'] || '').trim();
-        const qty = parseNumber(r['Quantity']);
-        const retQty = parseNumber(r['Sku Quantity of return']);
-        const trk = String(r['Tracking ID'] || '').trim();
-        const sku = String(r['Seller SKU'] || '').trim();
-        const prodName = String(r['Product Name'] || '').trim();
+        const status = String(r['Order Status'] || r['Status Pesanan'] || '').trim();
+        const substatus = String(r['Order Substatus'] || r['Substatus Pesanan'] || '').trim();
+        const cancelType = String(r['Cancelation/Return Type'] || r['Jenis Pembatalan/Pengembalian'] || '').trim();
+        const cancelReason = String(r['Cancel Reason'] || r['Alasan Pembatalan'] || '').trim();
+        const qty = parseNumber(r['Quantity'] || r['Kuantitas']);
+        const retQty = parseNumber(r['Sku Quantity of return'] || r['Jumlah Retur']);
+        const trk = String(r['Tracking ID'] || r['Nomor Resi'] || '').trim();
+        const sku = String(r['Seller SKU'] || r['SKU Penjual'] || '').trim();
+        const prodName = String(r['Product Name'] || r['Nama Produk'] || '').trim();
         const jenis = classifyProduct(sku, prodName);
-        const itemLabel = sku ? `${jenis} (${sku})` : (prodName || jenis);
 
         totalQty += qty;
         if (trk) resiSet.add(trk);
@@ -1220,55 +1272,38 @@
         if (!isCancelled) qtyByProduct[jenis] = (qtyByProduct[jenis] || 0) + qty;
 
         const reasonText = [cancelType, cancelReason, substatus].filter(Boolean).join(' • ') || status;
-        if (!orderMap.has(oid)) {
-          orderMap.set(oid, {
-            status, qty, isCancelled, isFailedDelivery, isReturned,
-            trackingId: trk, items: new Set([itemLabel]), reason: reasonText
+
+        if (isFailedDelivery || isReturned) {
+          returnDetails.push({
+            orderId: oid,
+            trackingId: trk || '-',
+            category: isFailedDelivery ? 'failed' : 'returned',
+            categoryLabel: isFailedDelivery ? 'Gagal Kirim / Ditolak' : 'Retur Barang',
+            jenis,
+            sku: sku || '-',
+            productName: prodName || jenis,
+            qty: isReturned && retQty > 0 ? retQty : qty,
+            reason: reasonText || '-'
           });
+        }
+
+        if (!orderMap.has(oid)) {
+          orderMap.set(oid, { status, qty, isCancelled, isFailedDelivery, isReturned });
         } else {
           const prev = orderMap.get(oid);
           prev.qty += qty;
-          if (trk && !prev.trackingId) prev.trackingId = trk;
-          prev.items.add(itemLabel);
           if (isFailedDelivery) prev.isFailedDelivery = true;
           if (isReturned) prev.isReturned = true;
-          if (reasonText && !prev.reason.includes(reasonText)) prev.reason = `${prev.reason}; ${reasonText}`;
         }
       });
 
       let completed = 0, shipped = 0, cancelledBuyer = 0, cancelledBuyerQty = 0, failedDelivery = 0, failedDeliveryQty = 0, returned = 0, returnedQty = 0, pending = 0;
-      const returnDetails = [];
-
-      orderMap.forEach((o, oid) => {
+      orderMap.forEach(o => {
         const st = o.status.toLowerCase();
-        if (o.isFailedDelivery) {
-          failedDelivery++;
-          failedDeliveryQty += o.qty;
-          returnDetails.push({
-            orderId: oid,
-            trackingId: o.trackingId || '-',
-            category: 'failed',
-            categoryLabel: 'Gagal Kirim / Ditolak',
-            items: Array.from(o.items).join(', '),
-            qty: o.qty,
-            reason: o.reason || o.status || '-'
-          });
-        } else if (o.isCancelled) {
-          cancelledBuyer++;
-          cancelledBuyerQty += o.qty;
-        } else if (o.isReturned) {
-          returned++;
-          returnedQty += o.qty;
-          returnDetails.push({
-            orderId: oid,
-            trackingId: o.trackingId || '-',
-            category: 'returned',
-            categoryLabel: 'Retur Barang',
-            items: Array.from(o.items).join(', '),
-            qty: o.qty,
-            reason: o.reason || o.status || '-'
-          });
-        } else if (st.includes('selesai') || st.includes('completed')) completed++;
+        if (o.isFailedDelivery) { failedDelivery++; failedDeliveryQty += o.qty; }
+        else if (o.isCancelled) { cancelledBuyer++; cancelledBuyerQty += o.qty; }
+        else if (o.isReturned) { returned++; returnedQty += o.qty; }
+        else if (st.includes('selesai') || st.includes('completed')) completed++;
         else if (st.includes('kirim') || st.includes('shipped') || st.includes('transit')) shipped++;
         else pending++;
       });
@@ -1411,7 +1446,7 @@
         [`Tanggal Pelaporan: ${getTodayReportLabel()} | Periode Data: ${s.periodLabel}`, '', ''],
         ['Komponen', 'Nilai', 'Keterangan'],
         ['Pendapatan Bruto (GMV)', m.gmv, 'Performa Toko'],
-        ['Estimasi Biaya & Pajak', m.totalAdminAndTax, 'Simulasi'],
+        ['Estimasi Biaya & Pajak', m.totalAdminAndTax, 'Skema Settlement Asli'],
         ['Iklan GMV Max', m.adSpend, `Tampilan grafik: ${rangeNote}`],
         ['Komisi Afiliasi', m.affComm, `GMV Kreator: ${fmtRp(s.affiliate.gmv)}`],
         ['HPP Aktif', m.totalHppActive, `${s.orders.activeOrders} pesanan aktif`],
@@ -1429,8 +1464,8 @@
       const retRows = s.orders.returnDetails || [];
       if (retRows.length) {
         const wsRet = XLSX.utils.aoa_to_sheet([
-          ['Jenis', 'Nomor Pesanan', 'Nomor Resi', 'Produk / SKU', 'Unit', 'Keterangan'],
-          ...retRows.map(r => [r.categoryLabel, r.orderId, r.trackingId, r.items, r.qty, r.reason])
+          ['Status', 'Nomor Pesanan', 'Nomor Resi', 'Jenis', 'SKU', 'Nama Produk', 'Unit', 'Keterangan'],
+          ...retRows.map(r => [r.categoryLabel, r.orderId, r.trackingId, r.jenis, r.sku, r.productName, r.qty, r.reason])
         ]);
         XLSX.utils.book_append_sheet(wb, wsRet, 'RETUR_GAGAL_KIRIM');
       }
@@ -1447,8 +1482,8 @@
       }
       const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const csv = [
-        ['Jenis', 'Nomor Pesanan', 'Nomor Resi', 'Produk / SKU', 'Unit', 'Keterangan'].map(esc).join(','),
-        ...rows.map(r => [r.categoryLabel, r.orderId, r.trackingId, r.items, r.qty, r.reason].map(esc).join(','))
+        ['Status', 'Nomor Pesanan', 'Nomor Resi', 'Jenis', 'SKU', 'Nama Produk', 'Unit', 'Keterangan'].map(esc).join(','),
+        ...rows.map(r => [r.categoryLabel, r.orderId, r.trackingId, r.jenis, r.sku, r.productName, r.qty, r.reason].map(esc).join(','))
       ].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -1484,7 +1519,7 @@
           if (remember) localStorage.setItem(AUTH_STORAGE_KEY, '1');
           else sessionStorage.setItem(AUTH_STORAGE_KEY, '1');
           applyAuthState();
-          window.renderAll();
+          setTimeout(() => window.renderAll(), 50);
           showToast('Selamat datang, Bulansari.', 'success');
         } else {
           errEl?.classList.remove('hidden');
@@ -1527,15 +1562,20 @@
       });
       document.getElementById('taxModeSelect')?.addEventListener('change', (e) => { window.appState.taxMode = e.target.value; window.renderAll(); });
 
-      document.getElementById('margin1AffPctInput')?.addEventListener('input', (e) => { window.appState.marginAffiliatePct.scenario1 = Number(e.target.value) || 0; window.renderAll(); });
-      document.getElementById('margin2AffPctInput')?.addEventListener('input', (e) => { window.appState.marginAffiliatePct.scenario2 = Number(e.target.value) || 0; window.renderAll(); });
+      document.getElementById('margin1AffPctInput')?.addEventListener('input', (e) => {
+        window.appState.marginAffiliatePct.scenario1 = Number(e.target.value) || 0;
+        window.appState.products.forEach((_, i) => updateSingleProductRow(i));
+      });
+      document.getElementById('margin2AffPctInput')?.addEventListener('input', (e) => {
+        window.appState.marginAffiliatePct.scenario2 = Number(e.target.value) || 0;
+        window.appState.products.forEach((_, i) => updateSingleProductRow(i));
+      });
 
       document.getElementById('channelChartTypeSelect')?.addEventListener('change', (e) => { window.appState.chartConfig.channelType = e.target.value; renderCharts(); });
       document.getElementById('chartTypeSelect')?.addEventListener('change', (e) => { window.appState.chartConfig.type = e.target.value; renderCharts(); });
       document.getElementById('chartMetricSelect')?.addEventListener('change', (e) => { window.appState.chartConfig.metric = e.target.value; renderCharts(); });
       document.getElementById('chartRangeSelect')?.addEventListener('change', (e) => { window.appState.chartConfig.range = e.target.value; renderCharts(); });
 
-      // Klik kartu Gagal Kirim / Retur Barang
       const toggleReturnFilter = (type) => {
         activeReturnFilter = activeReturnFilter === type ? null : type;
         renderReturnPanel();
@@ -1544,13 +1584,14 @@
       document.getElementById('cardReturned')?.addEventListener('click', () => toggleReturnFilter('returned'));
       document.getElementById('btnCloseReturnPanel')?.addEventListener('click', () => { activeReturnFilter = null; renderReturnPanel(); });
       document.getElementById('returnSearchInput')?.addEventListener('input', renderReturnPanel);
+      document.getElementById('returnCategorySelect')?.addEventListener('change', renderReturnPanel);
       document.getElementById('btnExportReturnCsv')?.addEventListener('click', exportReturnCsv);
 
       document.getElementById('btnCopyAllResi')?.addEventListener('click', async () => {
-        const resiList = getFilteredReturnDetails().map(r => r.trackingId).filter(t => t && t !== '-');
+        const resiList = Array.from(new Set(getFilteredReturnDetails().map(r => r.trackingId).filter(t => t && t !== '-')));
         if (!resiList.length) { showToast('Tidak ada nomor resi untuk disalin.', 'info'); return; }
         await navigator.clipboard?.writeText(resiList.join('\n'));
-        showToast(`${resiList.length} nomor resi berhasil disalin.`, 'success');
+        showToast(`${resiList.length} nomor resi unik berhasil disalin.`, 'success');
       });
 
       document.getElementById('returnPanelBody')?.addEventListener('click', async (e) => {
@@ -1563,9 +1604,7 @@
       });
 
       document.querySelectorAll('[data-replace]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.getElementById(btn.dataset.replace)?.click();
-        });
+        btn.addEventListener('click', () => document.getElementById(btn.dataset.replace)?.click());
       });
 
       document.querySelectorAll('[data-remove]').forEach(btn => {
@@ -1581,8 +1620,14 @@
 
       document.addEventListener('input', (e) => {
         const t = e.target;
-        if (t.dataset.prodIdx !== undefined) { window.appState.products[Number(t.dataset.prodIdx)][t.dataset.field] = Number(t.value) || 0; window.renderAll(); }
-        else if (t.dataset.adminIdx !== undefined) { window.appState.admin[Number(t.dataset.adminIdx)].value = Number(t.value) || 0; window.renderAll(); }
+        if (t.dataset.prodIdx !== undefined) {
+          const idx = Number(t.dataset.prodIdx);
+          window.appState.products[idx][t.dataset.field] = Number(t.value) || 0;
+          updateSingleProductRow(idx);
+        } else if (t.dataset.adminIdx !== undefined) {
+          window.appState.admin[Number(t.dataset.adminIdx)].value = Number(t.value) || 0;
+          window.appState.products.forEach((_, i) => updateSingleProductRow(i));
+        }
       });
 
       bindFileInput('inputFileOrders', parseOrdersWorkbook, 'Daftar Pesanan');
@@ -1641,7 +1686,13 @@
           const found = archives.find(a => a.id === btn.dataset.loadId);
           if (!found?.stateJson) return;
           const loaded = JSON.parse(found.stateJson);
-          window.appState = { ...createEmptyState(), ...loaded, chartConfig: { ...createEmptyState().chartConfig, ...(loaded.chartConfig || {}) } };
+          const base = createEmptyState();
+          window.appState = {
+            ...base,
+            ...loaded,
+            chartConfig: { ...base.chartConfig, ...(loaded.chartConfig || {}) },
+            orders: { ...base.orders, ...(loaded.orders || {}), returnDetails: loaded.orders?.returnDetails || [] }
+          };
           window.renderAll();
           document.querySelector('[data-tab="overview"]')?.click();
           window.showToast?.(`Arsip "${found.periodName}" berhasil dimuat.`, 'success');
